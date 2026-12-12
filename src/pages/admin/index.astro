@@ -2,6 +2,7 @@
 import { routes } from '../../lib/routes.js';
 import '../../styles/workspace.css';
 import '../../styles/board.css';
+import '../../styles/field.css';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 ---
 
@@ -72,6 +73,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         <nav class="admin-view-tabs" aria-label="Admin views">
           <button data-view-tab="properties" type="button" class="admin-view-tab is-active">Table</button>
           <button data-view-tab="map" type="button" class="admin-view-tab">Map</button>
+          <button data-view-tab="calendar" type="button" class="admin-view-tab">Calendar</button>
+          <button data-view-tab="inspect" type="button" class="admin-view-tab">Inspect</button>
         </nav>
 
         <div class="admin-toolbar">
@@ -119,6 +122,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         <div class="board-actions">
           <span data-result-count aria-live="polite"></span>
           <button type="button" data-views>Views &amp; columns</button>
+          <button type="button" data-activity>Activity</button>
+          <button type="button" data-categories hidden>Categories</button>
           <button type="button" data-report>Board report</button>
           <button type="button" data-undo hidden>Undo last edit</button>
           <label data-select-label hidden><input type="checkbox" data-select-all /> Select shown</label>
@@ -148,6 +153,17 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           </div>
         </section>
 
+        <section data-view-panel="calendar" class="field-view hidden">
+          <header><button type="button" data-month="-1" aria-label="Previous month">‹</button>
+            <h2 data-month-title></h2><button type="button" data-month="1" aria-label="Next month">›</button>
+            <button type="button" data-month="0">Today</button></header>
+          <div class="month-grid" data-days></div><div data-agenda></div>
+        </section>
+        <section data-view-panel="inspect" class="field-view hidden">
+          <header><h2>Walkthrough</h2><span data-progress></span><button type="button" data-reset-route>Reset</button></header>
+          <p>Open a condo to update maintenance or record photos. Check off each stop as you go. Progress lasts until you reload.</p>
+          <div data-stops></div>
+        </section>
         <section data-view-panel="map" class="hidden">
           <div class="relative overflow-hidden border border-beach-sky/40 bg-white shadow-sm">
             <div class="flex flex-col gap-3 border-b border-beach-sky/40 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -159,6 +175,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
                   <span>Good</span><span>Not reviewed</span><span>N/A</span>
                 </div>
               </div>
+              <label class="map-layer">Color by
+                <select data-layer><option value="health">Condition</option><option value="due">Next due date</option><option value="age">Paint age</option></select>
+              </label>
               <button data-fit-map type="button" class="admin-button-secondary">Fit results</button>
             </div>
 
@@ -204,6 +223,13 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     </div>
   </section>
 
+  <dialog data-field-dialog aria-labelledby="field-heading">
+    <form>
+      <header><h2 id="field-heading"></h2><button type="button" data-field-close aria-label="Close">×</button></header>
+      <div data-field-body></div>
+      <footer><span data-feedback role="status"></span><button class="admin-button-primary" data-field-submit>Save</button></footer>
+    </form>
+  </dialog>
   <section data-printout></section>
   <div data-drawer-backdrop class="fixed inset-0 z-[1050] hidden bg-beach-slate/35"></div>
   <aside role="dialog" aria-modal="true" aria-labelledby="property-title" data-condo-drawer class="admin-drawer" aria-hidden="true">
@@ -227,10 +253,17 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         <button type="button" data-panel="overview">Overview</button>
         <button type="button" data-panel="maintenance">Maintenance</button>
         <button type="button" data-panel="admin">Admin</button>
+        <button type="button" data-panel="work">Work log</button>
         <button type="button" data-panel="history">History</button>
       </nav>
       <div data-record-scroll class="min-h-0 min-w-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-5 py-6 sm:px-6">
+        <section data-work hidden>
+          <header><h3>Work log</h3><button type="button" data-new-work hidden>Add entry</button></header>
+          <p>Photos, contractor visits and inspection notes. Entries are saved separately from condition changes.</p>
+          <div data-work-list></div><button type="button" data-work-more hidden>Older entries</button>
+        </section>
         <section data-details>
+          <button type="button" data-locate class="admin-text-button">Locate on map</button>
           <div data-overview></div>
           <div class="mb-3 flex items-center justify-between gap-3">
             <h3 class="font-serif text-xl text-beach-slate">Property Details</h3>

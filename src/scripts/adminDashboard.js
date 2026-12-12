@@ -1,9 +1,12 @@
+import { setupField } from './fieldWorkspace.js';
+import { layerInfo } from '../lib/field.js';
 import { changesFor, itemFields, nextDate, orderedTypes, statusText, writeChange } from '../lib/board.js';
 import { recordForType, matchesCondition, hasLocation, csvEscape, healthForRecords, hasConflict } from '../lib/propertyView.js';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js';
 import { formatDisplayDate, getItemState } from '../lib/adminStatus.js';
 import { routes } from '../lib/routes.js';
 
+let field;
 const desktop = window.matchMedia('(min-width: 768px)');
 const state = {
   prefs: { order: [], hidden: [], compact: false, views: [], months: {} },
@@ -472,6 +475,7 @@ function renderAll() {
   renderSummary();
   renderTable();
   if (state.map && state.activeView === 'map') renderMapMarkers();
+  field?.refresh();
 }
 
 function setQuickFilter(filter) {
@@ -510,12 +514,13 @@ function setView(view) {
     setMessage('Map unavailable. Reload to try again.', 'error');
     return;
   }
-  if (view === 'map') state.selection.clear();
+  if (view !== 'properties') state.selection.clear();
   if (state.mapMode && view !== 'map') {
     if (state.pendingLatLng && !confirm('Discard this unsaved map location?')) return;
     cancelMapMode({ keepView: false });
   }
   state.activeView = view;
+  field?.refresh();
   syncSelection();
   qa('[data-view-tab]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.viewTab === view)));
   qa('[data-view-tab]').forEach((button) => button.classList.toggle('is-active', button.dataset.viewTab === view));
@@ -840,9 +845,7 @@ async function saveDrawer(event) {
   }
 }
 
-function markerIcon(unit) {
-  const health = unitHealth(unit);
-  const className = health;
+function markerIcon(unit,className) {
   return window.L.divIcon({
     className: `admin-map-marker ${className}`,
     html: `<span>${escapeHtml(unit.unit_number)}</span>`,
@@ -875,7 +878,13 @@ function renderMapMarkers() {
   const units = visibleUnits();
   const mapped = units.filter(hasLocation);
   const ids = new Set(mapped.map((unit) => unit.id));
-  q('[data-map-count]').textContent = (columns().length === 1 ? columns()[0].label : 'Overall condition') +
+  const layer=q('[data-layer]').value;
+  const key=q('.map-key');
+  const labels=layer==='age'?['5+ years','3–4 years','Under 3 years','No paint date']:
+    layer==='due'?['Overdue','Within 30 days','Later','No due date']:
+    ['Needs attention / overdue','Monitor / due soon','Good','Not reviewed','N/A'];
+  key.innerHTML=labels.map(text=>`<span>${text}</span>`).join('');
+  q('[data-map-count]').textContent = (layer==='age'?'Exterior paint · all matching condos':columns().length === 1 ? columns()[0].label : 'Visible categories') +
     ' · ' + mapped.length + ' of ' + units.length + ' matching condos mapped';
   for (const [id, marker] of state.markers) {
     if (!ids.has(id)) {
@@ -884,13 +893,15 @@ function renderMapMarkers() {
     }
   }
   for (const unit of mapped) {
-    const label = 'Condo ' + unit.unit_number + ' · ' + healthLabels[unitHealth(unit)];
-    const signature = JSON.stringify([unit.lat, unit.lng, label]);
+    const health=unitHealth(unit);
+    const [tone,description]=layer==='health'?[health,healthLabels[health]]:layerInfo(unit,layer==='age'?state.itemTypes:columns(),layer);
+    const label = 'Condo ' + unit.unit_number + ' · ' + description;
+    const signature = JSON.stringify([unit.lat, unit.lng, label,tone]);
     const old = state.markers.get(unit.id);
     if (old?.signature === signature) continue;
     old?.remove();
     const marker = window.L.marker([Number(unit.lat), Number(unit.lng)], {
-      icon: markerIcon(unit), title: label, alt: label,
+      icon: markerIcon(unit,tone), title: label, alt: label,
     }).addTo(state.map).bindTooltip(escapeHtml(label), { direction: 'top' });
     marker.signature = signature;
     marker.on('click', () => {
@@ -1135,6 +1146,7 @@ function renderPanel() {
   const units = visibleUnits();
   const index = units.findIndex((u) => u.id === unit?.id);
   const panel = state.panel;
+  field?.panel(unit);
   qa('[data-step]').forEach((button) => {
     button.disabled = index < 0 || !units[index + Number(button.dataset.step)];
   });
@@ -1542,6 +1554,8 @@ function bindBoard() {
 
 function bind() {
   bindBoard();
+  field=setupField({db:supabase,state,visibleUnits,columns,openDrawer,closeDrawer,selectedUnit,setView,renderPanel,canEditItems,canEditUnits,hasLocation,unitHealth,healthLabels,escapeHtml,refreshRecords});
+  q('[data-layer]').onchange=renderMapMarkers;
   els.signOut.addEventListener('click', async () => {
     await supabase.auth.signOut();
     location.replace(routes.adminLogin);
@@ -1581,6 +1595,7 @@ function bind() {
   els.sort.addEventListener('change', () => {
     state.columnSort = null;
     renderTable();
+    field?.refresh();
   });
   els.clearFilters.addEventListener('click', clearFilters);
   els.emptyClear.addEventListener('click', clearFilters);

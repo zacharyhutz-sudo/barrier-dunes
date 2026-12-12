@@ -1,0 +1,346 @@
+.workspace .admin-view-tabs {
+  float: none;
+  width: fit-content;
+  max-width: 100%;
+}
+.workspace .admin-view-tab {
+  min-width: 0;
+}
+.field-view,
+[data-field-dialog] {
+  background: #fff;
+  border: 1px solid #d7e3e4;
+  border-radius: 15px;
+  color: #264650;
+}
+.field-view {
+  padding: clamp(10px, 2vw, 22px);
+}
+.field-view header,
+[data-work] header,
+[data-field-dialog] header,
+[data-field-dialog] footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.field-view h2,
+[data-field-dialog] h2,
+[data-work] h3 {
+  font-size: 20px;
+  font-weight: 650;
+}
+.field-view h3 {
+  font-size: 16px;
+  font-weight: 650;
+}
+.field-view button,
+[data-work] button,
+[data-field-dialog] button[type='button'],
+.map-layer select {
+  background: #f5f9f9;
+  border: 1px solid #d9e6e6;
+  padding: 9px 13px;
+  border-radius: 9px;
+  font: 600 14px system-ui;
+  color: #19585e;
+}
+.field-view button:hover,
+[data-work] button:hover {
+  background: #e9f4f3;
+}
+.field-view [data-month-title] {
+  margin-right: auto;
+}
+.field-view p,
+[data-work] p,
+[data-field-body] p {
+  font: 14px/1.55 system-ui;
+  color: #496570;
+  margin: 8px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 16px 0 24px;
+}
+.month-grid span {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.month-grid button {
+  min-height: 62px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+}
+.month-grid button.today {
+  border: 2px solid #378585;
+}
+.month-grid strong,
+[data-stops] span {
+  background: #d8efec;
+  color: #165956;
+  padding: 4px 10px;
+  border-radius: 16px;
+  font-size: 12px;
+}
+.month-grid strong.late,
+.agenda-row em {
+  color: #9f361b;
+  background: #ffebe1;
+}
+.month-grid button[aria-pressed='true'] {
+  background: #17535a;
+  color: white;
+}
+.field-view .agenda-row,
+.field-view [data-inspect] {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex: 1;
+  background: white;
+  border: 0;
+  min-height: 52px;
+}
+.field-view .agenda-row {
+  margin-top: 6px;
+  width: 100%;
+  border-top: 1px solid #deebea;
+}
+.agenda-row em {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font: 600 12px system-ui;
+}
+[data-stops] > div {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid #deebea;
+}
+[data-stops] label {
+  padding: 13px;
+}
+[data-stops] span {
+  margin-left: auto;
+}
+[data-stops] span.condition-attention {
+  background: #ffebe1;
+  color: #8e361c;
+}
+[data-stops] span.condition-monitor {
+  background: #fff1cb;
+  color: #80560c;
+}
+[data-stops] span.condition-unknown,
+[data-stops] span.condition-na {
+  background: #eee;
+  color: #555;
+}
+[data-stops] > div:has(:checked) {
+  background: #eaf4f3;
+}
+.map-layer {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.map-layer select {
+  margin-left: 6px;
+}
+[data-field-dialog] {
+  margin: auto;
+  width: min(94vw, 570px);
+  box-shadow: 0 20px 70px #0d2f394d;
+}
+[data-field-dialog]::backdrop {
+  background: #0c2a3377;
+}
+[data-field-dialog] form {
+  display: flex;
+  flex-direction: column;
+  max-height: 91dvh;
+}
+[data-field-dialog] header,
+[data-field-dialog] footer {
+  padding: 12px 18px;
+  background: #f6f9f9;
+}
+[data-field-dialog] footer:has([hidden]):has([data-feedback]:empty) {
+  display: none;
+}
+[data-feedback] {
+  font-size: 14px;
+  flex: 1;
+}
+[data-field-body] {
+  padding: 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+[data-field-body] label {
+  font-size: 14px;
+  font-weight: 600;
+  display: block;
+  margin-bottom: 12px;
+}
+[data-field-body] :is(input, textarea, select) {
+  width: 100%;
+  display: block;
+  border: 1px solid #cadada;
+  border-radius: 8px;
+  min-width: 0;
+  padding: 10px;
+  font: 16px system-ui;
+  margin-top: 4px;
+  background: white;
+}
+[data-field-body] img {
+  max-height: 68dvh;
+  margin: auto;
+}
+[data-work] article,
+[data-log] article {
+  border-top: 1px solid #d6e3e3;
+  padding: 14px 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+[data-log] small {
+  color: #486776;
+}
+@media (min-width: 1200px) {
+  .field-view[data-view-panel='calendar']:not(.hidden) {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 16px 28px;
+  }
+  .field-view[data-view-panel='calendar'] > header {
+    grid-column: 1/-1;
+  }
+  [data-agenda] {
+    max-height: 465px;
+    overflow: auto;
+  }
+  .month-grid {
+    margin: 0;
+    align-content: start;
+  }
+}
+@media (max-width: 767px) {
+  .workspace .admin-view-tabs {
+    width: 100%;
+  }
+  .workspace .admin-view-tab {
+    padding: 6px 3px;
+    font-size: 13px;
+  }
+  .field-view h2 {
+    font-size: 16px;
+  }
+  .field-view header {
+    gap: 4px;
+  }
+  .field-view button {
+    padding: 8px;
+  }
+  .month-grid {
+    gap: 3px;
+  }
+  .month-grid button {
+    flex-direction: column;
+    justify-content: start;
+    padding: 5px 0;
+    min-height: 55px;
+  }
+  .month-grid strong {
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+  .record-tabs button {
+    flex-shrink: 0;
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .record-tabs {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .field-view [data-inspect] {
+    gap: 6px;
+  }
+  .field-view [data-inspect] small {
+    display: none;
+  }
+  [data-stops] label {
+    padding: 10px 5px;
+  }
+  [data-stops] span {
+    font-size: 11px;
+  }
+  .map-layer select {
+    font-size: 16px;
+  }
+}
+[data-field-dialog] header {
+  flex-wrap: nowrap;
+}
+[data-field-dialog] header h2 {
+  font-size: 18px;
+}
+[data-field-dialog] header button {
+  flex: none;
+}
+.workspace .admin-view-tab {
+  transition: none;
+}
+@media (max-width: 767px) {
+  .workspace:has([data-view-tab='inspect'].is-active) .admin-summary-strip {
+    display: none;
+  }
+  .workspace:has([data-view-tab='inspect'].is-active) .board-actions > button {
+    display: none;
+  }
+  .workspace:has([data-view-tab='inspect'].is-active) .board-actions [data-undo]:not([hidden]) {
+    display: block;
+  }
+  .workspace:has([data-view-tab='inspect'].is-active) .admin-toolbar [data-add-condo] {
+    display: none;
+  }
+  .record-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .record-tabs button {
+    padding: 9px 2px;
+    font-size: 11px;
+  }
+  .record-tabs {
+    grid-template-columns: 1fr 1.4fr 0.72fr 1fr 0.8fr;
+  }
+}
+@media (max-width: 360px) {
+  .record-tabs {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .record-tabs button {
+    grid-column: span 2;
+  }
+  .record-tabs button:nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+}

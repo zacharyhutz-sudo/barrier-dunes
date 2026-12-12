@@ -1,6 +1,7 @@
 ---
 import { routes } from '../../lib/routes.js';
 import '../../styles/workspace.css';
+import '../../styles/board.css';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 ---
 
@@ -77,7 +78,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           <label class="admin-search-wrap">
             <span class="sr-only">Search condos</span>
             <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5"><path d="m21 21-4.35-4.35m2.35-5.15A7.5 7.5 0 1 1 4 11.5a7.5 7.5 0 0 1 15 0Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <input data-search type="search" placeholder="Search condo, owner, or building" class="admin-search" />
+            <input data-search type="search" placeholder="Search condos, owners or notes" class="admin-search" />
           </label>
 
           <button type="button" data-toggle-filters aria-controls="filter-fields" aria-expanded="false" class="admin-button-secondary">Filters</button>
@@ -115,11 +116,22 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           <button data-add-condo type="button" class="admin-button-primary hidden">+ Add Condo</button>
         </div>
 
-        <div class="flex items-center justify-between gap-3 px-1 text-sm text-beach-slate/60">
-          <p data-result-count aria-live="polite"></p>
-          <p class="hidden sm:block">Select a condo for details or a condition for a quick edit.</p>
+        <div class="board-actions">
+          <span data-result-count aria-live="polite"></span>
+          <button type="button" data-views>Views &amp; columns</button>
+          <button type="button" data-report>Board report</button>
+          <button type="button" data-undo hidden>Undo last edit</button>
+          <label data-select-label hidden><input type="checkbox" data-select-all /> Select shown</label>
+          <button type="button" data-bulk hidden>Edit selected</button>
+          <button type="button" data-deselect hidden>Clear selection</button>
         </div>
-
+        <dialog data-tool aria-labelledby="tool-title">
+          <form data-tool-form>
+            <header><h2 id="tool-title"></h2><button type="button" data-dismiss aria-label="Close">×</button></header>
+            <div data-tool-body></div>
+            <footer><p data-tool-message role="status"></p><button class="admin-button-primary" data-proceed>Apply</button></footer>
+          </form>
+        </dialog>
         <section data-view-panel="properties" class="space-y-3">
           <div class="sheet-scroll hidden overflow-x-auto border border-beach-sky/40 bg-white shadow-sm md:block">
             <table class="admin-table">
@@ -192,6 +204,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     </div>
   </section>
 
+  <section data-printout></section>
   <div data-drawer-backdrop class="fixed inset-0 z-[1050] hidden bg-beach-slate/35"></div>
   <aside role="dialog" aria-modal="true" aria-labelledby="property-title" data-condo-drawer class="admin-drawer" aria-hidden="true">
     <form data-condo-form class="flex h-full min-h-0 flex-col">
@@ -202,12 +215,23 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
             <h2 id="property-title" data-drawer-title class="mt-2 truncate font-serif text-3xl text-beach-slate">Unit</h2>
             <p data-drawer-subtitle class="mt-1 text-sm text-beach-slate/60"></p>
           </div>
+          <div class="record-navigation">
+            <button type="button" data-step="-1" aria-label="Previous property">‹</button>
+            <button type="button" data-step="1" aria-label="Next property">›</button>
+          </div>
           <button data-drawer-close type="button" class="admin-icon-button" aria-label="Close condo record">×</button>
         </div>
       </div>
 
+      <nav class="record-tabs" aria-label="Property sections">
+        <button type="button" data-panel="overview">Overview</button>
+        <button type="button" data-panel="maintenance">Maintenance</button>
+        <button type="button" data-panel="admin">Admin</button>
+        <button type="button" data-panel="history">History</button>
+      </nav>
       <div data-record-scroll class="min-h-0 min-w-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-5 py-6 sm:px-6">
         <section data-details>
+          <div data-overview></div>
           <div class="mb-3 flex items-center justify-between gap-3">
             <h3 class="font-serif text-xl text-beach-slate">Property Details</h3>
             <button data-move-pin type="button" class="admin-text-button hidden">Move map pin</button>
@@ -240,11 +264,12 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           </div>
         </section>
 
-        <section>
+        <section data-conditions>
           <div data-maintenance-intro class="mb-4">
-            <h3 class="font-serif text-xl text-beach-slate">Condition & Maintenance</h3>
+            <h3 class="font-serif text-xl text-beach-slate">Condition &amp; Maintenance</h3>
             <p class="mt-1 text-sm leading-relaxed text-beach-slate/60">Choose the current condition and keep the most recent known work date. Dates stay on the record even if an item later needs attention again.</p>
           </div>
+          <p data-no-types hidden>No categories in this section.</p>
           <div data-drawer-items class="space-y-3"></div>
         </section>
 

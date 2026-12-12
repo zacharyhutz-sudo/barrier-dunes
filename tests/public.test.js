@@ -64,3 +64,30 @@ test('rental detail and return links respect the deployment base and preserve bo
     assert.ok(directory.includes('href="' + r.link + '"'));
   }
 });
+
+test('public pages and interactive content avoid platform-dependent arrow glyphs', () => {
+  const sources = [
+    'src/components/Lightbox.astro',
+    'src/components/Navigation.astro',
+    'src/scripts/directory.js',
+    'src/styles/public.css',
+    'src/styles/stays.css',
+    'src/pages/admin/login.astro',
+    'src/pages/admin/index.astro',
+    'src/scripts/adminDashboard.js',
+    'src/scripts/fieldWorkspace.js',
+  ];
+  for (const page of [
+    'index',
+    'condos',
+    'condos/[slug]',
+    'guest-guide',
+    'local-attractions',
+    'barrier-dunes-resources',
+    'local-resources',
+    'rules-and-regulations',
+  ]) {
+    sources.push('src/pages/' + page + '.astro');
+  }
+  for (const path of sources) assert.doesNotMatch(read(path), /[\u2190-\u21ff\u2794-\u27bf]/u, path);
+});

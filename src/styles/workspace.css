@@ -211,10 +211,21 @@
   gap: 0.5rem;
   text-align: left;
 }
-.admin-sort-indicator {
-  font-size: 0.8rem;
-  color: #3c7f81;
+.admin-sort-indicator {color:#326c6c}
+.board-chevron::before,
+.admin-sort-indicator::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  vertical-align: middle;
 }
+.board-chevron.previous::before {transform: rotate(135deg)}
+.board-chevron.up::before, .admin-sort-indicator.up::before {transform: translateY(2px) rotate(225deg)}
+.board-chevron.down::before, .admin-sort-indicator.down::before {transform: translateY(-2px) rotate(45deg)}
 .admin-unit-link {
   display: block;
   min-height: 42px;

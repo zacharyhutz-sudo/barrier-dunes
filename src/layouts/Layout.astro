@@ -106,7 +106,7 @@ const homeSchema = {
 	}
 	html {
 		scroll-behavior: smooth;
-		scroll-padding-top: 5.5rem;
+		scroll-padding-top: 5.75rem;
 	}
 	body {
 		overflow-x: clip;
@@ -136,12 +136,6 @@ const homeSchema = {
 		background: rgb(var(--beach-teal));
 		color: white;
 	}
-	.site-button--outline {
-		background: transparent;
-		border-color: rgb(var(--beach-slate) / 55%);
-		color: rgb(var(--beach-slate));
-	}
-	.site-button--outline:hover { border-color: rgb(var(--beach-teal)); }
 	.site-button--light {
 		background: white;
 		color: rgb(var(--beach-slate));
@@ -150,30 +144,12 @@ const homeSchema = {
 		background: rgb(var(--beach-sky));
 		color: rgb(var(--beach-slate));
 	}
-	.site-button--outline-light {
-		background: transparent;
-		border-color: rgb(255 255 255 / 65%);
-	}
-	.site-button--outline-light:hover {
-		background: white;
-		border-color: white;
-		color: rgb(var(--beach-slate));
-	}
-	.site-text-link {
-		display: inline-flex;
-		min-height: 2.75rem;
-		align-items: center;
-		color: rgb(var(--beach-slate));
-		font-size: .875rem;
-		font-weight: 600;
-	}
-
 	@media (prefers-reduced-motion: no-preference) {
 		[data-scroll-reveal].is-revealing:not(:focus-within):not(:target) {
-			animation: scroll-reveal 620ms cubic-bezier(.18,.68,.25,1) var(--reveal-delay, 0ms) backwards;
+			animation: scroll-reveal 400ms cubic-bezier(.18,.68,.25,1) var(--reveal-delay, 0ms) backwards;
 		}
 		.is-revealing:not(:focus-within):not(:target) [data-reveal-photo] {
-			animation: photo-settle 620ms ease-out var(--reveal-delay, 0ms) backwards;
+			animation: photo-settle 400ms ease-out var(--reveal-delay, 0ms) backwards;
 		}
 	}
 	@media (min-width: 768px) {
@@ -181,11 +157,11 @@ const homeSchema = {
 		[data-scroll-reveal="third"] { --reveal-delay: 160ms; }
 	}
 	@keyframes scroll-reveal {
-		from { opacity: .32; transform: translateY(24px); }
+		from { opacity: .6; transform: translateY(10px); }
 		to { opacity: 1; transform: translateY(0); }
 	}
 	@keyframes photo-settle {
-		from { transform: scale(1.045); }
+		from { transform: scale(1.016); }
 		to { transform: scale(1); }
 	}
 
@@ -194,7 +170,7 @@ const homeSchema = {
 		outline-offset: 3px;
 	}
 
-	.site-button:is(.site-button--light, .site-button--outline-light):focus-visible {
+	.site-button--light:focus-visible {
 		outline-color: white;
 	}
 	@media (prefers-reduced-motion: reduce) {

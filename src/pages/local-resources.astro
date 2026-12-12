@@ -1,111 +1,157 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PageHero from '../components/PageHero.astro';
-import { assetUrl } from '../lib/routes.js';
 
 const contacts = [
-	{
-		category: "Safety & Emergency",
-		items: [
-			{ name: "Emergency Dispatch", info: "Call 911", href: "tel:911" },
-			{ name: "South Gulf Fire & Rescue", info: "469-323-4634 (administrative)", href: "tel:+14693234634" },
-			{ name: "Ascension Sacred Heart Gulf", info: "850-229-5600", href: "tel:+18502295600" },
-			{ name: "Gulf County Sheriff’s Office", info: "850-227-1115 (non-emergency)", href: "tel:+18502271115" },
-			{ name: "Florida Fish & Wildlife", info: "Tallahassee Headquarters" }
-		]
-	},
-	{
-		category: "Addresses",
-		items: [
-			{ name: "Ascension Sacred Heart Gulf", info: "3801 E Highway 98, Port St. Joe" },
-			{ name: "SGCFR Station 1", info: "240 Cape San Blas Rd" },
-			{ name: "SGCFR Station 2", info: "7590 Cape San Blas Rd" },
-			{ name: "Sheriff's Office", info: "418 Cecil G. Costin Sr. Blvd" }
-		]
-	}
+  {
+    category: 'Safety & Emergency',
+    items: [
+      { name: 'Emergency Dispatch', info: 'Call 911', href: 'tel:911' },
+      { name: 'South Gulf Fire & Rescue', info: '469-323-4634 (administrative)', href: 'tel:+14693234634' },
+      { name: 'Ascension Sacred Heart Gulf', info: '850-229-5600', href: 'tel:+18502295600' },
+      {
+        name: 'Gulf County Sheriff’s Office',
+        info: '850-227-1115 (non-emergency)',
+        href: 'tel:+18502271115',
+      },
+      { name: 'Florida Fish & Wildlife', info: 'Tallahassee Headquarters' },
+    ],
+  },
+  {
+    category: 'Addresses',
+    items: [
+      { name: 'Ascension Sacred Heart Gulf', info: '3801 E Highway 98, Port St. Joe' },
+      { name: 'SGCFR Station 1', info: '240 Cape San Blas Rd' },
+      { name: 'SGCFR Station 2', info: '7590 Cape San Blas Rd' },
+      { name: "Sheriff's Office", info: '418 Cecil G. Costin Sr. Blvd' },
+    ],
+  },
 ];
 ---
 
 <Layout page="areaServices">
-	<PageHero title="Area & Emergency Services"
-		image="images/hero.webp"
-		imagePosition="center 49%">
-		<p>Find emergency contacts, local services and beach flag updates for Cape San Blas.</p>
-		<div class="mt-4 flex flex-wrap gap-2">
-			<a href="tel:911" class="site-button">Emergency · Call 911</a>
-      <a href="#emergency-contacts" class="site-button">All contacts</a>
-			<a href="https://www.facebook.com/sgcfire/" target="_blank" rel="noopener noreferrer" class="site-button site-button--outline">Beach flag updates</a>
-		</div>
-	</PageHero>
-
-	<section class="py-16 md:py-24 bg-white">
-		<div class="max-w-7xl mx-auto px-4">
-			<div class="grid grid-cols-1 lg:grid-cols-2 gap-10 md:gap-14 lg:gap-20">
-				
-				<!-- Safety & Fire -->
-				<div id="beach-flags" class="space-y-10 md:space-y-12">
-					<div>
-						<h2 class="text-[11px] md:text-xs font-sans font-bold text-beach-sand-dark uppercase tracking-[.22em] mb-6 md:mb-8">Beach Safety</h2>
-						<h3 class="text-2xl md:text-3xl font-serif text-beach-slate mb-6">Beach Flag Warning System</h3>
-						<p class="text-beach-slate/90 font-sans text-[0.9375rem] sm:text-base leading-relaxed mb-8">
-							Check the latest updates from South Gulf County Fire &amp; Rescue before heading to the beach.</p>
-            <a class="text-action" href="https://www.facebook.com/sgcfire/" target="_blank" rel="noopener noreferrer">Beach flag updates on Facebook ↗</a>
-            <p class="mt-3"><a class="text-action" href="https://www.visitgulf.com/things-to-do/beaches/beach-safety/" target="_blank" rel="noopener noreferrer">Gulf County beach safety &amp; flag meanings ↗</a></p>
-            <p class="mt-3"><a class="text-action" href="https://www.sgcfirerescue.org/contact" target="_blank" rel="noopener noreferrer">Fire &amp; Rescue contacts ↗</a></p>
-
-					</div>
-
-					<div data-scroll-reveal class="aspect-[16/9] bg-beach-sky/20 overflow-hidden rounded-sm">
-						<img data-reveal-photo src={assetUrl('images/gallery/home/boardwalk.webp')} alt="Beachgoers along the Cape San Blas shoreline" loading="lazy" decoding="async" class="w-full h-full object-cover object-[center_61%]" />
-					</div>
-				</div>
-
-				<!-- Contacts and directories -->
-				<div class="space-y-12 md:space-y-16 order-first lg:order-last">
-					<div id="emergency-contacts" tabindex="-1" class="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8 pt-6 md:pt-8 border-t border-beach-sky">
-						{contacts.map((cat) => (
-							<div class="min-w-0 rounded-sm border border-beach-sky bg-beach-sky/25 p-4 sm:p-5">
-								<h4 class="text-lg text-beach-slate mb-4">{cat.category}</h4>
-								<ul class="space-y-4">
-									{cat.items.map((contact) => (
-										<li class="border-b border-beach-slate/15 pb-3 last:border-0 last:pb-0">
-											<p class="text-sm font-semibold text-beach-slate">{contact.name}</p>
-											<p class="text-sm text-beach-slate/90 mt-1 leading-relaxed [overflow-wrap:anywhere]">{contact.href ? (
-													<a href={contact.href} class="inline-flex min-h-11 items-center underline underline-offset-4" aria-label={`${contact.name}, ${contact.info}`}>{contact.info}</a>
-												) : cat.category === 'Addresses' ? <a class="text-action" href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(contact.info+', Florida 32456')} target="_blank" rel="noopener noreferrer">{contact.info} ↗</a> : contact.info}</p>
-										</li>
-									))}
-								</ul>
-							</div>
-						))}
-					</div>
-
-					<div data-scroll-reveal>
-						<h2 class="text-[11px] md:text-xs font-sans font-bold text-beach-sand-dark uppercase tracking-[.22em] mb-6 md:mb-8">Directories</h2>
-						<h3 class="text-2xl md:text-3xl font-serif text-beach-slate mb-6">Vacation Catalog</h3>
-						<p class="text-beach-slate/90 font-sans text-[0.9375rem] sm:text-base leading-relaxed mb-8">
-							Access current directories to help assist you with locating services, medical support, 
-							and other resources while in Gulf County.
-						</p>
-						<a href="https://business.gulfchamber.org/list/searchalpha/c" target="_blank" rel="noopener noreferrer" class="site-button site-button--outline w-full sm:w-auto">
-							Search Directory
-						</a>
-					</div>
-				</div>
-
-			</div>
-		</div>
-	</section>
-
-	<section class="py-16 md:py-24 bg-beach-slate text-white text-center">
-		<div data-scroll-reveal class="max-w-xl mx-auto px-4">
-			<h2 class="text-2xl font-serif mb-8">Homeowners</h2>
-			<p class="text-white/90 text-base leading-relaxed mb-6">
-				Sign in for association documents and service contacts.
-			</p>
-			<a href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer" class="site-button site-button--outline-light w-full sm:w-auto">
-				Owner Portal
-			</a>
-		</div>
-	</section>
+  <PageHero title="Area services" image="images/gallery/home/boardwalk.webp" imagePosition="center 62%">
+    <p>
+      For emergencies,{' '}
+      <a href="tel:911" class="inline-link">
+        call 911
+      </a>
+      .
+    </p>
+    <a class="text-action" href="#beach-flags">
+      Beach flag updates
+    </a>
+  </PageHero>
+  <div class="wrap resources-list" id="emergency-contacts">
+    {contacts.map((cat) => (
+      <section class="resource-row">
+        <h2>{cat.category}</h2>
+        <ul>
+          {cat.items.map((contact) => (
+            <li>
+              <span>{contact.name}</span>
+              {'href' in contact && contact.href ? (
+                <a href={contact.href} class="inline-link" aria-label={contact.name + ' ' + contact.info}>
+                  {contact.info}
+                </a>
+              ) : cat.category === 'Addresses' ? (
+                <a
+                  class="inline-link"
+                  href={
+                    'https://www.google.com/maps/dir/?api=1&destination=' +
+                    encodeURIComponent(contact.info + ', Florida 32456')
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {contact.info}
+                </a>
+              ) : (
+                contact.info
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    <section class="resource-row" id="beach-flags">
+      <h2>Beach flags</h2>
+      <div>
+        <p>Check the latest updates from South Gulf County Fire &amp; Rescue before heading to the beach.</p>
+        <div class="link-row">
+          <a
+            class="text-action"
+            href="https://www.facebook.com/sgcfire/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Flag updates on Facebook
+          </a>
+          <a
+            class="text-action"
+            href="https://www.visitgulf.com/things-to-do/beaches/beach-safety/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Beach safety and flag meanings
+          </a>
+          <a
+            class="text-action"
+            href="https://www.sgcfirerescue.org/contact"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Fire &amp; Rescue contacts
+          </a>
+        </div>
+      </div>
+    </section>
+    <section class="resource-row">
+      <h2>Local directory</h2>
+      <div>
+        <a
+          href="https://business.gulfchamber.org/list/searchalpha/c"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-action"
+        >
+          Search Gulf County businesses
+        </a>
+      </div>
+    </section>
+  </div>
 </Layout>
+<style>
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 2px 20px;
+    align-items: center;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 46px;
+    flex-wrap: wrap;
+  }
+  li + li {
+    margin-top: 6px;
+  }
+  li span {
+    font-weight: 500;
+  }
+  li a {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+  }
+  @media (max-width: 970px) {
+    li {
+      display: block;
+    }
+    li span {
+      display: block;
+    }
+    li + li {
+      margin-top: 16px;
+    }
+  }
+</style>

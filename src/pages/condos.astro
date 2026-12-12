@@ -1,99 +1,210 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import SaveStay from '../components/SaveStay.astro';
-import {assetUrl, routes} from '../lib/routes.js';
-import {rentals,amenities} from '../lib/rentals.js';
+import { assetUrl, routes } from '../lib/routes.js';
+import { rentals, amenities } from '../lib/rentals.js';
 import '../styles/stays.css';
-const filters=[...new Set(rentals.flatMap(r=>r.tags))].sort();
-const facts=[
-  ['Bedrooms',r=>r.bedrooms],['Beds',r=>r.beds],['Capacity',r=>r.guests],['Bathrooms',r=>r.baths],
-  ['Pet policy',r=>r.pets],['Highlights',r=>r.features.join(' · ')]
+const filters = [...new Set(rentals.flatMap((r) => r.tags))].sort();
+const facts = [
+  ['Bedrooms', (r) => r.bedrooms],
+  ['Beds', (r) => r.beds],
+  ['Capacity', (r) => r.guests],
+  ['Bathrooms', (r) => r.baths],
+  ['Pet policy', (r) => r.pets],
+  ['Highlights', (r) => r.features.join(' · ')],
 ];
 ---
+
 <Layout page="condos">
   <section class="stay-intro wrap">
-    <div><p class="kicker">Cape San Blas, Florida</p>
-      <h1>Condos at Barrier Dunes</h1>
-      <p>Compare privately owned rentals. Check dates and book with the owner or rental manager.</p>
-    </div>
-    <a href="#community-map" class="site-button site-button--outline">Community map ↓</a>
+    <h1>Condo rentals</h1>
+    <p>Book directly with each owner or rental manager.</p>
   </section>
   <section class="wrap" aria-label="Vacation rentals">
-    <div class="stay-tools" hidden>
-      <label><span class="sr-only">Filter by feature</span>
-        <select data-feature><option value="">All features</option>{filters.map(tag=><option>{tag}</option>)}</select>
-      </label>
-      <button type="button" data-saved-only aria-pressed="false">Saved (0)</button>
-      <span data-count role="status"></span>
-      <button type="button" data-compare>Compare rentals</button>
+    <div class="stay-tools">
+      <a href="#community-map" aria-label="Community map"><span>Community&nbsp;</span>Map</a>
+      <div class="filters" hidden>
+        <label>
+          <span class="sr-only">Filter by feature</span>
+          <select data-feature>
+            <option value="">All features</option>
+            {filters.map((tag) => (
+              <option>{tag}</option>
+            ))}
+          </select>
+        </label>
+        <button type="button" data-saved-only aria-pressed="false">
+          Saved
+        </button>
+        <span class="sr-only" data-count role="status"></span>
+        <button type="button" data-compare>
+          Compare
+        </button>
+      </div>
     </div>
     <div data-no-stays hidden>
-      <h2>No matching rentals</h2><p>Use the heart to save a rental on this device.</p>
-      <button class="site-button" type="button" data-clear>Show all rentals</button>
+      <h2>No matching rentals</h2>
+      <p>Use the heart to save a rental on this device.</p>
+      <button class="site-button" type="button" data-clear>
+        Show all rentals
+      </button>
     </div>
     <div class="stay-list">
-      {rentals.map((r,i)=>(
+      {rentals.map((r, i) => (
         <article id={r.id} class="stay" data-listing={r.slug} data-tags={r.tags.join('|')}>
-          <div class="stay-image">
-            <a href={routes.condos+r.slug+'/'} aria-label={`Explore ${r.name}`}>
-              <img src={assetUrl(`images/optimized/${r.image}-1000.webp`)} alt={r.alt} width="1000" height="750"
-                srcset={`${assetUrl('images/optimized/'+r.image+'-480.webp')} 480w, ${assetUrl('images/optimized/'+r.image+'-1000.webp')} 1000w`}
-                sizes="(min-width:1280px) 595px, (min-width:760px) 47vw, 100vw" loading={i<2?'eager':'lazy'} />
+          <div class="stay-image" data-image={r.image}>
+            <a href={routes.condos + r.slug + '/'} aria-label={`Explore ${r.name}`}>
+              <img
+                src={assetUrl(`images/optimized/${r.image}-1000.webp`)}
+                alt={r.alt}
+                width="1000"
+                height="750"
+                srcset={`${assetUrl('images/optimized/' + r.image + '-480.webp')} 480w, ${assetUrl('images/optimized/' + r.image + '-1000.webp')} 1000w`}
+                sizes="(min-width:1280px) 595px, (min-width:760px) 47vw, 100vw"
+                loading={i < 2 ? 'eager' : 'lazy'}
+              />
             </a>
-            <SaveStay rental={r}/>
+            <SaveStay rental={r} />
           </div>
           <div class="stay-info">
-            <a class="map-jump" href="#community-map" data-pin={r.slug}><span>{i+1}</span>{r.address || 'View on map'} ↗</a>
-            <h2><a href={routes.condos+r.slug+'/'}>{r.name}</a></h2>
-            <p class="stay-spec">{r.bedrooms} bedrooms · {r.baths} · {r.guests==='Ask owner' ? 'Ask owner about capacity' : r.guests}</p>
-            <p>{r.intro}</p>
+            <h2>
+              <a href={routes.condos + r.slug + '/'}>{r.name}</a>
+            </h2>
+            <p class="stay-spec">
+              {r.bedrooms} bedrooms · {r.baths}
+              {r.guests === 'Ask owner' ? '' : ' · ' + r.guests}
+            </p>
             <div class="stay-actions">
-              <a class="site-button" href={routes.condos+r.slug+'/'}>View condo</a>
-              <a class="text-action" href={r.link} target="_blank" rel="sponsored noopener noreferrer" data-availability={r.slug} aria-label={`Check availability for ${r.name} (opens in new tab)`}>Check availability ↗</a>
+              <a class="text-action" href={routes.condos + r.slug + '/'} aria-label={'View ' + r.name}>
+                View condo
+              </a>
+              <a
+                class="text-action"
+                href={r.link}
+                target="_blank"
+                rel="sponsored noopener noreferrer"
+                data-availability={r.slug}
+                aria-label={`Check availability for ${r.name} (opens in new tab)`}
+              >
+                Availability
+              </a>
+              <a
+                class="text-action"
+                href="#community-map"
+                data-pin={r.slug}
+                aria-label={'Locate ' + r.name + ' on the map'}
+              >
+                Map
+              </a>
             </div>
           </div>
         </article>
       ))}
     </div>
     <dialog class="compare" aria-labelledby="compare-title">
-      <header><h2 id="compare-title">Compare rentals</h2><button type="button" aria-label="Close comparison" autofocus>×</button></header>
+      <header>
+        <h2 id="compare-title">Compare rentals</h2>
+        <button type="button" aria-label="Close comparison" autofocus>
+          ×
+        </button>
+      </header>
       <div class="compare-paging" hidden>
-        <button type="button" aria-label="Previous rental columns">←</button>
+        <button type="button" aria-label="Previous rental columns" class="icon-control prev"></button>
         <span>Scroll to compare</span>
-        <button type="button" aria-label="Next rental columns">→</button>
+        <button type="button" aria-label="Next rental columns" class="icon-control"></button>
       </div>
       <div class="compare-scroll" tabindex="0" role="region" aria-label="Rental comparison">
-        <table><thead><tr><th scope="col">Condo</th>{rentals.map(r=><th scope="col" data-col={r.slug}><a href={routes.condos+r.slug+'/'}>{r.name}</a></th>)}</tr></thead>
-          <tbody>{facts.map(([label,value])=><tr><th scope="row">{label}</th>{rentals.map(r=><td data-col={r.slug}>{value(r)}</td>)}</tr>)}
-            <tr><th scope="row">Booking</th>{rentals.map(r=><td data-col={r.slug}><a href={r.link} target="_blank" rel="sponsored noopener noreferrer" data-availability={r.slug}>Availability ↗</a></td>)}</tr>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Condo</th>
+              {rentals.map((r) => (
+                <th scope="col" data-col={r.slug}>
+                  <a href={routes.condos + r.slug + '/'}>{r.name}</a>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {facts.map(([label, value]) => (
+              <tr>
+                <th scope="row">{label}</th>
+                {rentals.map((r) => (
+                  <td data-col={r.slug}>{value(r)}</td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">Booking</th>
+              {rentals.map((r) => (
+                <td data-col={r.slug}>
+                  <a
+                    href={r.link}
+                    target="_blank"
+                    rel="sponsored noopener noreferrer"
+                    data-availability={r.slug}
+                  >
+                    Availability
+                  </a>
+                </td>
+              ))}
+            </tr>
           </tbody>
         </table>
       </div>
     </dialog>
   </section>
   <section class="wrap map-area" aria-labelledby="community-map">
-    <p class="kicker">Around the property</p>
-    <h2 id="community-map" tabindex="-1">Community map</h2>
-    <p>Numbers match the listings above. On Beach Time and On Beach Time 2 share a pin.</p>
+    <h2 id="community-map" tabindex="-1">
+      Community map
+    </h2>
+    <p>On Beach Time and On Beach Time 2 share a pin on Sabal Circle.</p>
     <p data-map-status role="status" hidden></p>
-    <noscript><p>Enable JavaScript to view the interactive map.</p><style>.map-layout {display:none}</style></noscript>
+    <noscript>
+      <p>Enable JavaScript to view the interactive map.</p>
+      <style>
+        .map-layout {
+          display: none;
+        }
+      </style>
+    </noscript>
     <div class="map-layout">
       <div class="map-controls">
         <h3>Rentals</h3>
-        {rentals.map((r,i)=><a class="map-jump" href={'#'+r.id} data-locate={r.slug}><span>{i+1}</span>{r.name}</a>)}
+        {rentals.map((r, i) => (
+          <a class="map-jump" href={'#' + r.id} data-locate={r.slug}>
+            <span>{i + 1}</span>
+            {r.name}
+          </a>
+        ))}
         <h3>Amenities</h3>
-        {amenities.map((a,i)=><button type="button" disabled data-amenity={i}>{a.name}</button>)}
+        {amenities.map((a, i) => (
+          <button type="button" disabled data-amenity={i}>
+            {a.name}
+          </button>
+        ))}
       </div>
       <div class="map-shell">
         <div id="condo-map" aria-label="Map of Barrier Dunes"></div>
-        <button type="button" class="map-reset" hidden>Show all</button>
+        <button type="button" class="map-reset" hidden>
+          Show all
+        </button>
       </div>
     </div>
-    <a class="text-action" href="#main">Back to rentals ↑</a>
+    <a class="text-action" href="#main">
+      Back to rentals
+    </a>
   </section>
-  <aside class="list-invite"><div class="wrap">
-    <div><h2>Own a condo at Barrier Dunes?</h2><p>Contact Hutzell Creative Co. to list your rental in the directory.</p></div>
-    <a href="mailto:hutzellcreativeco@gmail.com?subject=Barrier%20Dunes%20condo%20listing" class="site-button site-button--light">List your condo</a>
-  </div></aside>
+  <aside class="wrap list-invite">
+    <span>Own a condo at Barrier Dunes?</span>
+    <a
+      href="mailto:hutzellcreativeco@gmail.com?subject=Barrier%20Dunes%20condo%20listing"
+      class="text-action"
+    >
+      List your condo with Hutzell Creative Co.
+    </a>
+  </aside>
 </Layout>
-<script>import '../scripts/directory.js';</script>
+<script>
+  import '../scripts/directory.js';
+</script>

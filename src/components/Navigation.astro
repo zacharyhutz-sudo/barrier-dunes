@@ -4,126 +4,344 @@ import { routes } from '../lib/routes.js';
 const normalizePath = (path) => path.replace(/\/index\.html$/, '/').replace(/\/$/, '');
 const currentPath = normalizePath(Astro.url.pathname);
 const navLinks = [
-	{ text: 'Home', href: routes.home },
-	{ text: 'Condos', href: routes.condos },
-	{ text: 'Guest Guide', href: routes.guide },
-	{ text: 'Rules', href: routes.rules },
-	{ text: 'Explore', href: routes.attractions },
-	{ text: 'Area Services', href: routes.areaServices },
-	{ text: 'Community', href: routes.communityResources },
-].map((link) => ({ ...link, current: normalizePath(link.href) === currentPath || (link.href === routes.condos && currentPath.startsWith(routes.condos)) }));
+  { text: 'Condos', href: routes.condos },
+  { text: 'Guest guide', href: routes.guide },
+  { text: 'Explore the Cape', href: routes.attractions },
+  { text: 'Community rules', href: routes.rules },
+  { text: 'Area services', href: routes.areaServices },
+  { text: 'Community resources', href: routes.communityResources },
+].map((link) => ({
+  ...link,
+  current:
+    normalizePath(link.href) === currentPath ||
+    (link.href === routes.condos && currentPath.startsWith(routes.condos)),
+}));
+const resources = navLinks.filter((link) =>
+  [routes.rules, routes.areaServices, routes.communityResources].includes(link.href),
+);
 ---
 
-<header class="bg-beach-ivory border-b border-beach-sky/30 sticky top-0 z-50">
-	<nav class="mx-auto max-w-[94rem] px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4" aria-label="Primary navigation">
-		<div class="flex-shrink-0">
-			<a href={routes.home} class="flex items-center group">
-				<div class="size-10 shrink-0 bg-beach-sea flex items-center justify-center rounded-full mr-3 sm:size-11 group-hover:bg-beach-teal transition-colors">
-					<span class="text-beach-slate group-hover:text-white font-serif text-xl italic transition-colors">BD</span>
-				</div>
-				<div>
-					<span class="text-base sm:text-lg lg:text-xl font-serif text-beach-slate uppercase tracking-wider sm:tracking-widest leading-none block">Barrier Dunes</span>
-					<p class="text-[11px] font-sans text-beach-sand-dark uppercase tracking-[.14em] sm:tracking-[.18em] mt-1 whitespace-nowrap">St. Joseph Peninsula</p>
-				</div>
-			</a>
-		</div>
+<header class="site-head sticky top-0 z-50">
+  <nav class="masthead wrap" aria-label="Primary navigation">
+    <a href={routes.home} class="brand" aria-label="Barrier Dunes home">
+      <span aria-hidden="true">BD</span>Barrier Dunes
+    </a>
+    <div class="desktop-links">
+      {navLinks
+        .filter((link) => !resources.includes(link))
+        .map((link) => (
+          <a href={link.href} aria-current={link.current ? 'page' : undefined}>
+            {link.text}
+          </a>
+        ))}
+      <details class="resources">
+        <summary class:list={[{ selected: resources.some((link) => link.current) }]}>Resources</summary>
+        <div>
+          {resources.map((link) => (
+            <a href={link.href} aria-current={link.current ? 'page' : undefined}>
+              {link.text}
+            </a>
+          ))}
+        </div>
+      </details>
+      <a
+        class="portal"
+        href="https://app.condocontrol.com/login?brand=barrier"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Owner portal
+      </a>
+    </div>
+    <div class="menu-toggle">
+      <button
+        id="mobile-menu-button"
+        type="button"
+        class="grid size-11 place-items-center rounded-sm text-beach-slate"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        aria-haspopup="dialog"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </nav>
 
-		<div class="hidden xl:flex items-center gap-5 2xl:gap-7">
-			{navLinks.map((link) => (
-				<a href={link.href} aria-current={link.current ? 'page' : undefined} class="inline-flex min-h-11 items-center text-[.8125rem] font-medium hover:text-beach-teal transition-colors whitespace-nowrap">
-					{link.text}
-				</a>
-			))}
-			<a href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer" class="site-button whitespace-nowrap">
-				Owner Portal
-			</a>
-		</div>
-
-		<div class="xl:hidden">
-			<button id="mobile-menu-button" type="button" class="grid size-11 place-items-center rounded-sm text-beach-slate" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
-				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-			</button>
-		</div>
-	</nav>
-
-	<dialog id="mobile-menu" aria-label="Site menu" class="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent text-beach-slate">
-		<div class="mobile-menu-panel ml-auto flex h-full w-[88%] max-w-sm flex-col overflow-y-auto overscroll-contain bg-white p-5 shadow-xl sm:p-8">
-			<button id="mobile-menu-close" type="button" class="mb-3 grid size-11 shrink-0 place-items-center self-end rounded-sm text-beach-slate" aria-label="Close menu" autofocus>
-				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-			</button>
-			<nav aria-label="Mobile navigation" class="flex flex-col">
-				{navLinks.map((link, index) => (
-					<a href={link.href} aria-current={link.current ? 'page' : undefined}
-						class="mobile-menu-link flex min-h-12 items-center justify-between gap-3 border-b border-beach-sky px-2 py-3 font-serif text-lg hover:text-beach-teal"
-						style={`--menu-link-delay: ${Math.min(index * 12, 60)}ms`}>
-						<span>{link.text}</span>
-						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-beach-sand-dark" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-					</a>
-				))}
-				<a href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer" class="site-button mt-5">
-					Owner Portal
-				</a>
-			</nav>
-			<p class="mt-auto pt-7 text-center text-[11px] uppercase tracking-[.16em] text-beach-sand-dark">Established on the St. Joseph Peninsula</p>
-		</div>
-	</dialog>
+  <dialog
+    id="mobile-menu"
+    aria-label="Site menu"
+    class="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent text-beach-slate"
+  >
+    <div class="mobile-menu-panel ml-auto flex h-full w-[88%] max-w-sm flex-col overflow-y-auto overscroll-contain bg-white p-5 shadow-xl sm:p-8">
+      <button
+        id="mobile-menu-close"
+        type="button"
+        class="mb-3 grid size-11 shrink-0 place-items-center self-end rounded-sm text-beach-slate"
+        aria-label="Close menu"
+        autofocus
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
+      <nav aria-label="Mobile navigation" class="flex flex-col">
+        {[
+          { text: 'Home', href: routes.home, current: currentPath === normalizePath(routes.home) },
+          ...navLinks,
+        ].map((link, index) => (
+          <a
+            href={link.href}
+            aria-current={link.current ? 'page' : undefined}
+            class="mobile-menu-link flex min-h-12 items-center justify-between gap-3 border-b border-beach-sky px-2 py-3 font-serif text-lg hover:text-beach-teal"
+            style={`--menu-link-delay: ${Math.min(index * 12, 60)}ms`}
+          >
+            <span>{link.text}</span>
+          </a>
+        ))}
+        <a
+          href="https://app.condocontrol.com/login?brand=barrier"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="site-button mt-5"
+        >
+          Owner portal
+        </a>
+      </nav>
+    </div>
+  </dialog>
 </header>
 
 <style>
-	a[aria-current="page"] {
-		color: rgb(var(--beach-teal));
-		text-decoration: underline;
-		text-decoration-thickness: 2px;
-		text-underline-offset: .4em;
-	}
-	.mobile-menu-link[aria-current="page"] { background-color: #edf3ed; }
+  .site-head {
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .masthead,
+  .brand,
+  .desktop-links {
+    display: flex;
+    align-items: center;
+  }
+  .masthead {
+    justify-content: space-between;
+    height: 76px;
+  }
+  .brand {
+    gap: 12px;
+    font:
+      500 26px/1.1 'Playfair Display',
+      serif;
+    letter-spacing: -0.035em;
+  }
+  .brand span {
+    display: grid;
+    place-items: center;
+    border: 1px solid #85a299;
+    border-radius: 50%;
+    height: 40px;
+    width: 40px;
+    font-size: 17px;
+    color: #326358;
+    font-style: italic;
+    letter-spacing: -0.06em;
+    padding-right: 2px;
+  }
+  .desktop-links {
+    gap: clamp(22px, 3vw, 44px);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .desktop-links a,
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .desktop-links a:hover,
+  summary:hover,
+  summary.selected {
+    color: rgb(var(--beach-teal));
+    text-decoration: underline;
+    text-underline-offset: 0.4em;
+  }
+  .resources {
+    position: relative;
+  }
+  summary {
+    list-style: none;
+    cursor: pointer;
+    gap: 10px;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  [open] summary::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+  .resources div {
+    position: absolute;
+    top: 100%;
+    right: -18px;
+    width: 236px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: 0 12px 28px #18333312;
+    padding: 10px 22px;
+    border-radius: 5px;
+  }
+  .portal {
+    border-left: 1px solid var(--line);
+    padding-left: clamp(22px, 3vw, 44px);
+    color: #275b53;
+    font-weight: 600;
+  }
+  .menu-toggle {
+    display: none;
+  }
+  @media (max-width: 959px) {
+    .masthead {
+      height: 66px;
+    }
+    .brand {
+      font-size: 22px;
+      gap: 10px;
+    }
+    .brand span {
+      width: 34px;
+      height: 34px;
+      font-size: 15px;
+    }
+    .desktop-links {
+      display: none;
+    }
+    .menu-toggle {
+      display: block;
+    }
+  }
 
-	#mobile-menu::backdrop { background: rgb(32 52 62 / 50%); }
-	:global(body:has(#mobile-menu[open])) { overflow: hidden; }
+  a[aria-current='page'] {
+    color: rgb(var(--beach-teal));
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.4em;
+  }
+  .mobile-menu-link[aria-current='page'] {
+    background-color: #edf3ed;
+  }
 
-	@media (prefers-reduced-motion: no-preference) {
-		#mobile-menu[open] .mobile-menu-panel { animation: menu-slide 240ms ease-out; }
-		#mobile-menu[open] .mobile-menu-link {
-			animation: menu-link 170ms ease-out var(--menu-link-delay) both;
-		}
-	}
+  #mobile-menu::backdrop {
+    background: rgb(32 52 62 / 50%);
+  }
+  :global(body:has(#mobile-menu[open])) {
+    overflow: hidden;
+  }
 
-	@keyframes menu-slide {
-		from { transform: translateX(100%); }
-		to { transform: translateX(0); }
-	}
+  @media (prefers-reduced-motion: no-preference) {
+    #mobile-menu[open] .mobile-menu-panel {
+      animation: menu-slide 240ms ease-out;
+    }
+    #mobile-menu[open] .mobile-menu-link {
+      animation: menu-link 170ms ease-out var(--menu-link-delay) both;
+    }
+  }
 
-	@keyframes menu-link {
-		from { opacity: .65; transform: translateX(6px); }
-		to { opacity: 1; transform: translateX(0); }
-	}
+  @keyframes menu-slide {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes menu-link {
+    from {
+      opacity: 0.65;
+      transform: translateX(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
 </style>
 
 <script>
-	const menuButton = document.querySelector<HTMLButtonElement>('#mobile-menu-button');
-	const menu = document.querySelector<HTMLDialogElement>('#mobile-menu');
-	const closeButton = document.querySelector<HTMLButtonElement>('#mobile-menu-close');
+  const resources = document.querySelector<HTMLDetailsElement>('.resources')!;
+  document.addEventListener('click', (event) => {
+    if (!resources.contains(event.target as Node)) resources.open = false;
+  });
+  resources.addEventListener('focusout', (event) => {
+    if (event.relatedTarget && !resources.contains(event.relatedTarget as Node)) resources.open = false;
+  });
+  window.matchMedia('(max-width: 959px)').addEventListener('change', () => {
+    resources.open = false;
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && resources.open) {
+      resources.open = false;
+      resources.querySelector('summary')?.focus();
+    }
+  });
+  const menuButton = document.querySelector<HTMLButtonElement>('#mobile-menu-button');
+  const menu = document.querySelector<HTMLDialogElement>('#mobile-menu');
+  const closeButton = document.querySelector<HTMLButtonElement>('#mobile-menu-close');
 
-	if (menuButton && menu && closeButton) {
-		menuButton.addEventListener('click', () => {
-			menu.showModal();
-			menuButton.setAttribute('aria-expanded', 'true');
-		});
+  if (menuButton && menu && closeButton) {
+    menuButton.addEventListener('click', () => {
+      menu.showModal();
+      menuButton.setAttribute('aria-expanded', 'true');
+    });
 
-		closeButton.addEventListener('click', () => menu.close());
+    closeButton.addEventListener('click', () => menu.close());
 
-		menu.addEventListener('click', (event) => {
-			if (event.target === menu || (event.target instanceof Element && event.target.closest('a'))) {
-				menu.close();
-			}
-		});
+    menu.addEventListener('click', (event) => {
+      if (event.target === menu || (event.target instanceof Element && event.target.closest('a'))) {
+        menu.close();
+      }
+    });
 
-		menu.addEventListener('close', () => {
-			menuButton.setAttribute('aria-expanded', String(menu.open));
-		});
+    menu.addEventListener('close', () => {
+      menuButton.setAttribute('aria-expanded', String(menu.open));
+    });
 
-		window.matchMedia('(min-width: 1280px)').addEventListener('change', ({ matches }) => {
-			if (matches && menu.open) menu.close();
-		});
-	}
+    window.matchMedia('(min-width: 960px)').addEventListener('change', ({ matches }) => {
+      if (matches && menu.open) menu.close();
+    });
+  }
 </script>

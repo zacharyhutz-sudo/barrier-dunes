@@ -7,7 +7,7 @@ const saved = q('[data-saved-only]');
 const feature = q('[data-feature]');
 const compare = q('[data-compare]');
 const dialog = q('dialog.compare');
-q('.stay-tools').hidden = false;
+q('.filters').hidden = false;
 function filter() {
   const only = saved.getAttribute('aria-pressed') === 'true';
   let count = 0,
@@ -19,11 +19,11 @@ function filter() {
       (only && !picked) || Boolean(feature.value && !card.dataset.tags.split('|').includes(feature.value));
     if (!card.hidden) count++;
   }
-  saved.textContent = 'Saved (' + total + ')';
+  saved.textContent = total ? 'Saved (' + total + ')' : 'Saved';
   q('[data-count]').textContent = count + ' of ' + cards.length + ' rentals';
   q('[data-no-stays]').hidden = count !== 0;
   compare.disabled = count < 2;
-  compare.textContent = count > 1 ? 'Compare ' + count + ' rentals' : 'Compare rentals';
+  compare.setAttribute('aria-label', 'Compare ' + count + ' rentals');
 }
 function reset() {
   feature.value = '';
@@ -156,7 +156,7 @@ async function initialize() {
       const thumb = document.createElement('img');
       thumb.alt = '';
       thumb.src = card.querySelector('img').src.replace('-1000.webp', '-480.webp');
-      link.append(thumb, rental.name + ' →');
+      link.append(thumb, rental.name);
       popup.append(link);
     }
     const marker = L.marker(group[0].coordinates, { icon, title, zIndexOffset: 500 })

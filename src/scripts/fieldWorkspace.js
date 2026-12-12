@@ -188,7 +188,7 @@ export function setupField({
         .map(
           (u) => `<div>
       <label><input type="checkbox" data-stop="${e(u.id)}" aria-label="Check off condo ${e(u.unit_number)}" ${visited.has(u.id) ? 'checked' : ''}/></label>
-      <button type="button" data-inspect="${e(u.id)}"><strong>Condo ${e(u.unit_number)}</strong><small>${e(u.building)}</small><span class="condition-${unitHealth(u)}">${healthLabels[unitHealth(u)]}</span> ›</button></div>`,
+      <button type="button" data-inspect="${e(u.id)}"><strong>Condo ${e(u.unit_number)}</strong><small>${e(u.building)}</small><span class="condition-${unitHealth(u)}">${healthLabels[unitHealth(u)]}</span></button></div>`,
         )
         .join('') || '<p>No matching properties.</p>';
   }

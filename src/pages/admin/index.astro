@@ -154,8 +154,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         </section>
 
         <section data-view-panel="calendar" class="field-view hidden">
-          <header><button type="button" data-month="-1" aria-label="Previous month">‹</button>
-            <h2 data-month-title></h2><button type="button" data-month="1" aria-label="Next month">›</button>
+          <header><button type="button" data-month="-1" aria-label="Previous month" class="board-chevron previous"></button>
+            <h2 data-month-title></h2><button type="button" data-month="1" aria-label="Next month" class="board-chevron"></button>
             <button type="button" data-month="0">Today</button></header>
           <div class="month-grid" data-days></div><div data-agenda></div>
         </section>
@@ -242,8 +242,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
             <p data-drawer-subtitle class="mt-1 text-sm text-beach-slate/60"></p>
           </div>
           <div class="record-navigation">
-            <button type="button" data-step="-1" aria-label="Previous property">‹</button>
-            <button type="button" data-step="1" aria-label="Next property">›</button>
+            <button type="button" data-step="-1" aria-label="Previous property" class="board-chevron previous"></button>
+            <button type="button" data-step="1" aria-label="Next property" class="board-chevron"></button>
           </div>
           <button data-drawer-close type="button" class="admin-icon-button" aria-label="Close condo record">×</button>
         </div>

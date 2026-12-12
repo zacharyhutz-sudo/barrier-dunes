@@ -395,7 +395,7 @@ function sortIndicator(kind, itemTypeId = '') {
   const sort = state.columnSort;
   const match = sort?.kind === kind && (kind !== 'item' || sort.itemTypeId === itemTypeId);
   if (!match) return '';
-  return `<span class="admin-sort-indicator">${sort.direction === 1 ? '↑' : '↓'}</span>`;
+  return `<span class="admin-sort-indicator ${sort.direction === 1 ? 'up' : 'down'}"><span class="sr-only">${sort.direction === 1 ? 'Ascending' : 'Descending'}</span></span>`;
 }
 
 function renderTableHead() {
@@ -1269,7 +1269,7 @@ function review(ops, undo) {
       .map((key) => {
         const value = (v) =>
           escapeHtml(key === 'status' ? conditionForRecord({ status: v }, type).label : v || '—');
-        return `<p>${labels[key] || key.replaceAll('_', ' ')} · ${value(op.before[key])} → ${value(op.after[key])}</p>`;
+        return `<p>${labels[key] || key.replaceAll('_', ' ')} · ${value(op.before[key])} to ${value(op.after[key])}</p>`;
       });
     return `<article><strong>${escapeHtml(op.label)}</strong>${changes.join('')}</article>`;
   });
@@ -1362,8 +1362,8 @@ function viewEditor() {
         (t, i) => `<div data-order-row="${i}">
       <label class="inline-check"><input type="checkbox" ${prefs.hidden.includes(t.id) ? '' : 'checked'}/>${escapeHtml(t.label)}</label>
       <input type="number" min="1" max="600" aria-label="${escapeHtml(t.label)} interval in months" placeholder="Mo." ${t.supports_due_date ? '' : 'hidden'} value="${interval(t) || ''}"/>
-      <button type="button" data-direction="-1" aria-label="Move up">↑</button>
-      <button type="button" data-direction="1" aria-label="Move down">↓</button></div>`,
+      <button type="button" data-direction="-1" aria-label="Move up" class="board-chevron up"></button>
+      <button type="button" data-direction="1" aria-label="Move down" class="board-chevron down"></button></div>`,
       )
       .join('')}</div>`,
     () => {

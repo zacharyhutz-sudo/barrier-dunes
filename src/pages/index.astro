@@ -3,186 +3,242 @@ import Lightbox from '../components/Lightbox.astro';
 import Layout from '../layouts/Layout.astro';
 import { assetUrl, routes } from '../lib/routes.js';
 
-const guestLinks = [
-  ['Community map', routes.condos+'#community-map'],
-  ['Parking & vehicles',routes.rules+'#parking'],
-  ['Beach flags',routes.areaServices+'#beach-flags'],
-  ['Trash pickup',routes.rules+'#trash'],
-];
-const amenities = ['Gulf-front pool', 'Beach boardwalks', 'Community ponds', 'Tennis & pickleball'];
 const galleryImages = [
-	{ file: 'boardwalk', alt: 'Beach access and dunes near Barrier Dunes', position: '50% 60%' },
-	{ file: 'entrance', alt: 'Barrier Dunes entrance on the St. Joseph Peninsula', position: '50% 48%' },
-	{ file: 'sunset', alt: 'Sunset near Barrier Dunes on Cape San Blas', position: '50% 48%' },
-	{ file: 'shoreline', alt: 'Palm-lined shoreline near Barrier Dunes', position: '54% 62%' },
-	{ file: 'gulf-blue', alt: 'Emerald Gulf water and white sand near Barrier Dunes', position: '50% 59%' },
+  { file: 'boardwalk', alt: 'Beach access and dunes near Barrier Dunes', position: '50% 60%' },
+  { file: 'entrance', alt: 'Barrier Dunes entrance on the St. Joseph Peninsula', position: '50% 48%' },
+  { file: 'sunset', alt: 'Sunset near Barrier Dunes on Cape San Blas', position: '50% 48%' },
+  { file: 'shoreline', alt: 'Palm-lined shoreline near Barrier Dunes', position: '54% 62%' },
+  { file: 'gulf-blue', alt: 'Emerald Gulf water and white sand near Barrier Dunes', position: '50% 59%' },
 ];
 ---
 
 <Layout page="home">
-	<!-- Hero Section -->
-	<section class="home-hero relative isolate flex items-center overflow-hidden bg-beach-slate">
-		<div class="hero-shade absolute inset-0 z-10" aria-hidden="true"></div>
-		<img 
-			src={assetUrl('images/optimized/hero-1440.webp')}
-			srcset={`${assetUrl('images/optimized/hero-960.webp')} 960w, ${assetUrl('images/optimized/hero-1440.webp')} 1440w, ${assetUrl('images/optimized/hero-1920.webp')} 1920w, ${assetUrl('images/hero-optimized.webp')} 2560w`}
-			sizes="100vw"
-			width="1920"
-			height="1440"
-			alt="Aerial view of the Barrier Dunes community and Gulf of Mexico"
-			fetchpriority="high"
-			decoding="async"
-			class="hero-image absolute inset-0 h-full w-full object-cover"
-		/>
-		
-		<!-- Hero Content -->
-		<div class="relative w-full max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 z-20 py-14 sm:py-20">
-			<span class="block text-white/90 text-xs font-semibold uppercase tracking-[.14em] mb-4">St. Joseph Peninsula, Florida</span>
-			<h1 class="hero-title max-w-[40rem] text-white mb-5 sm:mb-6">
-				Barrier Dunes<br />
-				<span class="italic font-light">on Cape San Blas.</span>
-			</h1>
-			<p class="max-w-sm text-white leading-relaxed mb-6 sm:mb-7 text-base md:text-lg">
-				A private Gulf-front community beside St. Joseph Peninsula State Park.
-			</p>
-			<div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-				<a href={routes.condos} class="site-button site-button--light">
-					Explore Condos
-				</a>
-				<a href={routes.guide} class="site-button site-button--outline-light">
-					Guest Guide
-				</a>
-			</div>
-		</div>
+  <!-- Hero Section -->
+  <section class="home-hero relative isolate flex items-center overflow-hidden bg-beach-slate">
+    <div class="hero-shade absolute inset-0 z-10" aria-hidden="true"></div>
+    <img
+      src={assetUrl('images/optimized/hero-1440.webp')}
+      srcset={`${assetUrl('images/optimized/hero-960.webp')} 960w, ${assetUrl('images/optimized/hero-1440.webp')} 1440w, ${assetUrl('images/optimized/hero-1920.webp')} 1920w, ${assetUrl('images/hero-optimized.webp')} 2560w`}
+      sizes="100vw"
+      width="1920"
+      height="1440"
+      alt="Aerial view of the Barrier Dunes community and Gulf of Mexico"
+      fetchpriority="high"
+      decoding="async"
+      class="hero-image absolute inset-0 h-full w-full object-cover"
+    />
 
-	</section>
-
-	<section aria-label="Community amenities" class="amenities border-b border-beach-sky bg-beach-ivory">
-		<div class="mx-auto max-w-7xl px-5 py-6 sm:px-8 lg:flex lg:items-center lg:gap-8 lg:py-8">
-			<ul class="grid flex-1 grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-4">
-				{amenities.map((amenity) => (
-					<li class="border-l-2 border-beach-sea pl-3 font-serif text-base sm:text-lg">{amenity}</li>
-				))}
-			</ul>
-			<a href={routes.rules} class="site-text-link mt-3 underline underline-offset-4 lg:mt-0">Community Rules</a>
-		</div>
-	</section>
-
-	<nav class="quick-public wrap" aria-label="Guest shortcuts">
-    {guestLinks.map(([text,url])=><a href={url}>{text}<span aria-hidden="true">↗</span></a>)}
-  </nav>
-  <!-- Content Section 1: The Area -->
-	<section class="py-12 md:py-20 bg-beach-sky/10">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-7 md:gap-12 lg:gap-16 items-start">
-			<div data-scroll-reveal>
-				<span class="text-beach-sand-dark font-sans text-[11px] md:text-xs uppercase tracking-[.22em] mb-4 block">THE PENINSULA</span>
-				<h2 class="text-3xl md:text-4xl font-serif text-beach-slate mb-6 md:mb-8 leading-tight">
-					Over the dunes to the Gulf.
-				</h2>
-				<p class="text-beach-slate/90 font-sans text-[0.9375rem] sm:text-base leading-relaxed mb-8">
-					Follow the community boardwalks across the dunes to the Gulf. Just up the Cape, St. Joseph Peninsula State Park offers trails, beaches, and access to the bay.
-				</p>
-				<a href={routes.attractions} class="site-text-link group">
-					<span class="border-b border-beach-sand-dark group-hover:border-beach-teal transition-colors pb-1 mr-4">Local Attractions</span>
-					<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="group-hover:translate-x-2 transition-transform duration-300" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-				</a>
-			</div>
-			<figure data-scroll-reveal="second">
-				<div class="aspect-[5/4] overflow-hidden rounded-sm bg-beach-sky">
-					<img data-reveal-photo src={assetUrl('images/beach-boardwalk.webp')} width="575" height="767" loading="lazy" decoding="async" alt="Beach boardwalk through coastal dunes" class="h-full w-full object-cover object-[center_68%]" />
-				</div>
-				<figcaption class="mt-3 text-sm text-[var(--public-muted)]">The boardwalk to the Gulf at Barrier Dunes.</figcaption>
-			</figure>
-		</div>
-	</section>
-
-	<!-- Content Section 2: The Community -->
-	<section class="py-12 md:py-20 bg-white">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-7 md:gap-12 lg:gap-16 items-center">
-			<div data-scroll-reveal="second" class="order-2 md:order-1 relative">
-				<div class="aspect-[4/3] bg-beach-sand/20 overflow-hidden">
-					<img data-reveal-photo src={assetUrl('images/pool-beach-view.jpg')} width="1200" height="900" loading="lazy" decoding="async" alt="Barrier Dunes Gulf-front pool" class="w-full h-full object-cover" />
-				</div>
-			</div>
-			<div data-scroll-reveal class="order-1 md:order-2">
-				<span class="text-beach-sand-dark font-sans text-[11px] md:text-xs uppercase tracking-[.22em] mb-4 block">THE COMMUNITY</span>
-				<h2 class="text-3xl md:text-4xl font-serif text-beach-slate mb-6 md:mb-8 leading-tight">
-					A Gulf-front pool steps from the boardwalk.
-				</h2>
-				<p class="text-beach-slate/90 font-sans text-[0.9375rem] sm:text-base leading-relaxed mb-8">
-					Spend the morning at the beachfront pool or head inland for tennis and pickleball. Two pools, three ponds, and a playground sit among the townhomes.
-				</p>
-				<a href={`${routes.condos}#community-map`} class="site-text-link group">
-					<span class="border-b border-beach-sand-dark group-hover:border-beach-teal transition-colors pb-1 mr-4">View the community map</span>
-					<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="group-hover:translate-x-2 transition-transform duration-300" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-				</a>
-			</div>
-		</div>
-	</section>
-
-	<!-- Community Gallery -->
-	<section class="py-12 md:py-20 bg-beach-sky/10 overflow-hidden">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			<div data-scroll-reveal class="max-w-2xl mb-8 md:mb-12">
-				<span class="text-beach-sand-dark font-sans text-[11px] md:text-xs uppercase tracking-[.22em] mb-4 block">LIFE AT BARRIER DUNES</span>
-				<h2 class="text-3xl md:text-4xl font-serif text-beach-slate mb-5 leading-tight">Around Barrier Dunes.</h2>
-			</div>
-
-			<div class="coastal-gallery">
-				{galleryImages.map((image) => (
-					<figure data-scroll-reveal class="overflow-hidden rounded-sm bg-beach-sky/30">
-						<a href={assetUrl(`images/gallery/home/${image.file}.webp`)} data-photo={image.alt}><img data-reveal-photo src={assetUrl(`images/gallery/home/${image.file}.webp`)} alt={image.alt}
-							loading="lazy" decoding="async" style={{ objectPosition: image.position }} /></a>
-					</figure>
-				))}
-			</div>
-		</div>
-	</section>
-
-	<Lightbox/>
-	<!-- Homeowner CTA -->
-	<section class="py-10 md:py-14 bg-beach-slate text-white text-center">
-		<div data-scroll-reveal class="max-w-xl mx-auto px-4">
-			<h2 class="text-2xl md:text-3xl font-serif mb-3">Homeowners</h2>
-			<p class="text-white/90 text-sm sm:text-base mb-5 leading-relaxed">
-				Sign in to manage your association documents and requests.
-			</p>
-			<a href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer" class="site-button site-button--outline-light">
-				Owner Portal
-			</a>
-		</div>
-	</section>
+    <div class="wrap hero-copy relative z-20 text-white">
+      <p>Cape San Blas, Florida</p>
+      <h1>Barrier Dunes</h1>
+      <a href={routes.condos} class="site-button site-button--light">
+        Explore condos
+      </a>
+    </div>
+  </section>
+  <section class="wrap stories">
+    <div class="story">
+      <div data-scroll-reveal>
+        <h2>Over the dunes to the Gulf</h2>
+        <p>
+          From the townhomes at Barrier Dunes, wooden boardwalks lead to the white sand of Cape San Blas. Just
+          up the road, St. Joseph Peninsula State Park opens onto the bay.
+        </p>
+        <a href={routes.attractions} class="text-action">
+          Explore the Cape
+        </a>
+      </div>
+      <img
+        data-scroll-reveal
+        src={assetUrl('images/beach-boardwalk.webp')}
+        width="575"
+        height="767"
+        loading="lazy"
+        alt="Beach boardwalk through coastal dunes"
+      />
+    </div>
+    <div class="story">
+      <div data-scroll-reveal>
+        <h2>Within the community</h2>
+        <p>
+          Swim at the Gulf-front pool or play a round of tennis or pickleball. The community also has a second
+          pool, three ponds and a playground.
+        </p>
+        <nav class="link-row" aria-label="Plan your visit">
+          <a href={routes.guide} class="text-action">
+            Guest guide
+          </a>
+          <a href={routes.condos + '#community-map'} class="text-action">
+            Community map
+          </a>
+        </nav>
+      </div>
+      <img
+        data-scroll-reveal
+        src={assetUrl('images/pool-beach-view.jpg')}
+        width="1200"
+        height="900"
+        loading="lazy"
+        alt="Barrier Dunes Gulf-front pool"
+      />
+    </div>
+  </section>
+  <section class="wrap gallery" aria-label="Barrier Dunes photo gallery">
+    <div class="coastal-gallery">
+      {galleryImages.map((image) => (
+        <figure data-scroll-reveal class="overflow-hidden rounded-sm bg-beach-sky/30">
+          <a href={assetUrl(`images/gallery/home/${image.file}.webp`)} data-photo={image.alt}>
+            <img
+              data-reveal-photo
+              src={assetUrl(`images/gallery/home/${image.file}.webp`)}
+              alt={image.alt}
+              loading="lazy"
+              decoding="async"
+              style={{ objectPosition: image.position }}
+            />
+          </a>
+        </figure>
+      ))}
+    </div>
+  </section>
+  <Lightbox />
 </Layout>
 
 <style>
-	.coastal-gallery {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: clamp(.6rem, 1.3vw, 1.1rem);
-	}
-	.coastal-gallery figure { position: relative; aspect-ratio: 5 / 4; }
-	.coastal-gallery img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
-	.coastal-gallery figure:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
-	.coastal-gallery figure:nth-child(3),
-	.coastal-gallery figure:nth-child(5) { --reveal-delay: 80ms; }
-	@media (min-width: 768px) {
-		.coastal-gallery { grid-template-columns: 1.4fr 1fr 1fr; }
-		.coastal-gallery figure:first-child { grid-area: 1 / 1 / span 2; aspect-ratio: auto; }
-		.coastal-gallery figure:nth-child(2) { --reveal-delay: 80ms; }
-		.coastal-gallery figure:nth-child(3) { --reveal-delay: 160ms; }
-	}
-	.home-hero { min-height: clamp(29rem, 61vh, 43rem); }
-	.hero-image { object-position: 57% center; }
-	.hero-shade {
-		background: linear-gradient(90deg, rgb(19 39 36 / 84%), rgb(19 39 36 / 60%) 52%, rgb(19 39 36 / 10%) 100%);
-	}
-	.hero-title {
-		font-size: clamp(2.1rem, 6.25vw, 5rem);
-		line-height: 1.02;
-		letter-spacing: -.035em;
-	}
-	@media (max-width: 639px) {
-		.home-hero { min-height: clamp(24rem, 58svh, 32rem); }
-		.hero-shade { background: linear-gradient(90deg, rgb(19 39 36 / 84%), rgb(19 39 36 / 48%)); }
-	}
+  .coastal-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(0.6rem, 1.3vw, 1.1rem);
+  }
+  .coastal-gallery figure {
+    position: relative;
+    aspect-ratio: 5 / 4;
+  }
+  .coastal-gallery img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .coastal-gallery figure:first-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 9;
+  }
+  .coastal-gallery figure:nth-child(3),
+  .coastal-gallery figure:nth-child(5) {
+    --reveal-delay: 80ms;
+  }
+  @media (min-width: 768px) {
+    .coastal-gallery {
+      grid-template-columns: 1.4fr 1fr 1fr;
+    }
+    .coastal-gallery figure:first-child {
+      grid-area: 1 / 1 / span 2;
+      aspect-ratio: auto;
+    }
+    .coastal-gallery figure:nth-child(2) {
+      --reveal-delay: 80ms;
+    }
+    .coastal-gallery figure:nth-child(3) {
+      --reveal-delay: 160ms;
+    }
+  }
+
+  .home-hero {
+    min-height: clamp(460px, 67svh, 770px);
+  }
+  .hero-image {
+    object-position: 52% 50%;
+  }
+  .hero-shade {
+    background: linear-gradient(90deg, #0e3439a8, #132e306e 55%, #1027280d);
+  }
+  .hero-copy {
+    padding-block: 76px;
+  }
+  .hero-copy p {
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    font-size: 12px;
+  }
+  .hero-copy h1 {
+    font-size: clamp(2.6rem, 7.7vw, 7.2rem);
+    line-height: 1.12;
+    letter-spacing: -0.048em;
+    margin: 14px 0 36px;
+  }
+  .hero-copy a {
+    padding: 14px 26px;
+    font-weight: 500;
+  }
+  .stories {
+    padding-block: clamp(54px, 7vw, 112px);
+    display: grid;
+    gap: clamp(46px, 6vw, 96px);
+  }
+  .story {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 8%;
+  }
+  .story:nth-child(2) img {
+    order: -1;
+  }
+  .story img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.32;
+    object-fit: cover;
+    object-position: 50% 64%;
+    border-radius: 4px;
+  }
+  .story h2 {
+    font-size: clamp(30px, 3.2vw, 48px);
+    letter-spacing: -0.035em;
+    line-height: 1.17;
+  }
+  .story p {
+    margin: 22px 0 12px;
+    max-width: 46ch;
+    line-height: 1.85;
+    color: var(--public-muted);
+  }
+  .gallery {
+    padding-bottom: clamp(48px, 7vw, 100px);
+  }
+  @media (max-width: 720px) {
+    .home-hero {
+      min-height: clamp(406px, 60svh, 570px);
+      align-items: end;
+    }
+    .hero-image {
+      object-position: 55% center;
+    }
+    .hero-shade {
+      background: linear-gradient(to top, #112f33ba, #10353a72 42%, #10353a12 88%);
+    }
+    .hero-copy {
+      padding-block: 60px;
+    }
+    .hero-copy h1 {
+      font-size: clamp(40px, 12.3vw, 76px);
+      margin: 12px 0 26px;
+    }
+    .hero-copy p {
+      font-size: 10px;
+    }
+    .story {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .story p {
+      margin: 16px 0 6px;
+      font-size: 15px;
+    }
+    .story:nth-child(2) img {
+      order: 0;
+    }
+  }
 </style>

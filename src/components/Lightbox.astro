@@ -1,40 +1,52 @@
 <dialog class="photo-view" aria-label="Photo gallery">
-  <button type="button" class="exit-photo" aria-label="Close gallery" autofocus>×</button>
+  <button type="button" class="exit-photo" aria-label="Close gallery" autofocus>
+    ×
+  </button>
   <img data-full-photo alt="" />
-  <div><button type="button" aria-label="Previous photo">←</button>
+  <div>
+    <button type="button" aria-label="Previous photo" class="icon-control prev"></button>
     <p aria-live="polite"></p>
-    <button type="button" aria-label="Next photo">→</button>
+    <button type="button" aria-label="Next photo" class="icon-control"></button>
   </div>
 </dialog>
 <script>
-  const box=document.querySelector<HTMLDialogElement>('.photo-view')!;
-  const images=Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-photo]'));
-  const full=box.querySelector('img')!;
-  const [exit,prev,next]=box.querySelectorAll('button');
-  let index=0;
-  function display(n:number){
-    index=(n+images.length)%images.length;
-    const link=images[index];
-    full.src=link.href;
-    full.alt=link.querySelector('img')!.alt;
-    box.querySelector('p')!.textContent=`${index+1} / ${images.length}  ·  ${link.dataset.photo || full.alt}`;
+  const box = document.querySelector<HTMLDialogElement>('.photo-view')!;
+  const images = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-photo]'));
+  const full = box.querySelector('img')!;
+  const [exit, prev, next] = box.querySelectorAll('button');
+  let index = 0;
+  function display(n: number) {
+    index = (n + images.length) % images.length;
+    const link = images[index];
+    full.src = link.href;
+    full.alt = link.querySelector('img')!.alt;
+    box.querySelector('p')!.textContent =
+      `${index + 1} / ${images.length}  ·  ${link.dataset.photo || full.alt}`;
   }
-  images.forEach((link,i)=>link.addEventListener('click',event=>{
-    if(event.ctrlKey||event.metaKey||event.shiftKey)return;
-    event.preventDefault();display(i);box.showModal();
-  }));
-  exit.onclick=()=>box.close();
-  prev.onclick=()=>display(index-1);
-  next.onclick=()=>display(index+1);
-  box.onclick=event=>{if(event.target===box)box.close()};
-  box.onkeydown=event=>{
-    if(event.key==='ArrowRight')display(index+1);
-    if(event.key==='ArrowLeft')display(index-1);
+  images.forEach((link, i) =>
+    link.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      display(i);
+      box.showModal();
+    }),
+  );
+  exit.onclick = () => box.close();
+  prev.onclick = () => display(index - 1);
+  next.onclick = () => display(index + 1);
+  box.onclick = (event) => {
+    if (event.target === box) box.close();
   };
-  let start=0;
-  full.ontouchstart=event=>{start=event.touches[0].clientX};
-  full.ontouchend=event=>{
-    const dx=start-event.changedTouches[0].clientX;
-    if(Math.abs(dx)>55)display(index+Math.sign(dx));
+  box.onkeydown = (event) => {
+    if (event.key === 'ArrowRight') display(index + 1);
+    if (event.key === 'ArrowLeft') display(index - 1);
+  };
+  let start = 0;
+  full.ontouchstart = (event) => {
+    start = event.touches[0].clientX;
+  };
+  full.ontouchend = (event) => {
+    const dx = start - event.changedTouches[0].clientX;
+    if (Math.abs(dx) > 55) display(index + Math.sign(dx));
   };
 </script>

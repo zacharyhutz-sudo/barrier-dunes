@@ -93,9 +93,9 @@ const resources = navLinks.filter((link) =>
   <dialog
     id="mobile-menu"
     aria-label="Site menu"
-    class="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent text-beach-slate"
+    class="fixed m-0 h-full max-h-none max-w-none bg-white text-beach-slate"
   >
-    <div class="mobile-menu-panel ml-auto flex h-full w-[88%] max-w-sm flex-col overflow-y-auto overscroll-contain bg-white p-5 sm:p-8">
+    <div class="mobile-menu-panel flex min-h-full flex-col p-5 sm:p-8">
       <button
         id="mobile-menu-close"
         type="button"
@@ -268,7 +268,14 @@ const resources = navLinks.filter((link) =>
     overflow: hidden;
   }
 
-  .mobile-menu-panel {
+  /* Move the dialog itself. A translated child can make WebKit scroll its
+     modal parent horizontally when the close button receives focus. */
+  #mobile-menu {
+    inset: 0 0 0 auto;
+    width: min(88vw, 24rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     box-shadow: -4px 0 18px rgb(20 35 42 / 12%);
   }
 </style>
@@ -295,21 +302,20 @@ const resources = navLinks.filter((link) =>
   const closeButton = document.querySelector<HTMLButtonElement>('#mobile-menu-close');
 
   if (menuButton && menu && closeButton) {
-    const panel = menu.querySelector<HTMLElement>('.mobile-menu-panel')!;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let slide: Animation | undefined;
 
     function movePanel(closing: boolean) {
-      const immediate = reducedMotion.matches || !panel.animate;
-      const from = closing ? getComputedStyle(panel).transform : 'translate3d(100%,0,0)';
+      const immediate = reducedMotion.matches || !menu.animate;
+      const from = closing ? getComputedStyle(menu).transform : 'translate3d(100%,0,0)';
       slide?.cancel();
       if (immediate) {
         if (closing) menu.close();
         return;
       }
-      const animation = panel.animate(
+      const animation = menu.animate(
         [{ transform: from }, { transform: closing ? 'translate3d(100%,0,0)' : 'translate3d(0,0,0)' }],
-        { duration: closing ? 140 : 185, easing: closing ? 'ease-in' : 'cubic-bezier(.2,.75,.25,1)', fill: 'both' },
+        { duration: closing ? 155 : 230, easing: closing ? 'ease-in' : 'cubic-bezier(.25,.6,.3,1)', fill: 'both' },
       );
       slide = animation;
       animation.onfinish = () => {
@@ -328,7 +334,7 @@ const resources = navLinks.filter((link) =>
 
     closeButton.addEventListener('click', () => movePanel(true));
     menu.addEventListener('click', (event) => {
-      if (event.target === menu) movePanel(true);
+      if (event.target === menu && event.clientX < menu.getBoundingClientRect().left) movePanel(true);
       else if (event.target instanceof Element && event.target.closest('a')) menu.close();
     });
 

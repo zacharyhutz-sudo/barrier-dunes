@@ -131,19 +131,14 @@ const galleryImages = [
     }
   }
 
-  /* Only the entering edge of the photograph fades. Text stays fixed. */
-  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 25%) {
-    @media (prefers-reduced-motion: no-preference) {
-      .story img, .coastal-gallery figure {
-        animation: reveal-photo linear both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 25%;
-      }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .reveal-pending:not(:focus-within) {
+      opacity: 0;
+      transform: translateY(18px);
     }
-  }
-  @keyframes reveal-photo {
-    from { opacity: .72; }
-    to { opacity: 1; }
+    .reveal-entering {
+      transition: opacity 400ms ease-out, transform 440ms cubic-bezier(.2,.7,.25,1);
+    }
   }
 
   .home-hero {
@@ -244,3 +239,33 @@ const galleryImages = [
     }
   }
 </style>
+
+<script>
+  // Only prepare content below the initial viewport. Above-the-fold content
+  // and restored scroll positions must never fade out on first interaction.
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const blocks = document.querySelectorAll<HTMLElement>('.story > *, .coastal-gallery figure');
+
+  if (!motion.matches && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const block = entry.target;
+        observer.unobserve(block);
+        block.classList.add('reveal-entering');
+        block.classList.remove('reveal-pending');
+      }
+    });
+    const offscreen = [...blocks].filter(block => block.getBoundingClientRect().top >= innerHeight);
+    for (const block of offscreen) {
+      block.classList.add('reveal-pending');
+      observer.observe(block);
+    }
+    function finish() {
+      observer.disconnect();
+      blocks.forEach(block => block.classList.remove('reveal-pending', 'reveal-entering'));
+    }
+    motion.addEventListener('change', finish, { once: true });
+    window.addEventListener('pagehide', finish, { once: true });
+  }
+</script>

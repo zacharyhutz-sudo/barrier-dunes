@@ -86,10 +86,6 @@ const homeSchema = {
 	</body>
 </html>
 
-<script>
-	import '../scripts/scrollReveal.js';
-</script>
-
 <style is:global>
 	.public-site {
 		--beach-sky: 216 229 222;
@@ -144,27 +140,6 @@ const homeSchema = {
 		background: rgb(var(--beach-sky));
 		color: rgb(var(--beach-slate));
 	}
-	@media (prefers-reduced-motion: no-preference) {
-		[data-scroll-reveal].is-revealing:not(:focus-within):not(:target) {
-			animation: scroll-reveal 400ms cubic-bezier(.18,.68,.25,1) var(--reveal-delay, 0ms) backwards;
-		}
-		.is-revealing:not(:focus-within):not(:target) [data-reveal-photo] {
-			animation: photo-settle 400ms ease-out var(--reveal-delay, 0ms) backwards;
-		}
-	}
-	@media (min-width: 768px) {
-		[data-scroll-reveal="second"] { --reveal-delay: 80ms; }
-		[data-scroll-reveal="third"] { --reveal-delay: 160ms; }
-	}
-	@keyframes scroll-reveal {
-		from { opacity: .6; transform: translateY(10px); }
-		to { opacity: 1; transform: translateY(0); }
-	}
-	@keyframes photo-settle {
-		from { transform: scale(1.016); }
-		to { transform: scale(1); }
-	}
-
 	a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
 		outline: 2px solid rgb(var(--beach-teal));
 		outline-offset: 3px;
@@ -175,7 +150,6 @@ const homeSchema = {
 	}
 	@media (prefers-reduced-motion: reduce) {
 		html { scroll-behavior: auto; }
-		[data-scroll-reveal].is-revealing { animation: none !important; }
 		*, *::before, *::after {
 			animation-duration: 0.01ms !important;
 			animation-iteration-count: 1 !important;

@@ -38,7 +38,7 @@ const galleryImages = [
   </section>
   <section class="wrap stories">
     <div class="story">
-      <div data-scroll-reveal>
+      <div>
         <h2>Over the dunes to the Gulf</h2>
         <p>
           From the townhomes at Barrier Dunes, wooden boardwalks lead to the white sand of Cape San Blas. Just
@@ -49,7 +49,6 @@ const galleryImages = [
         </a>
       </div>
       <img
-        data-scroll-reveal
         src={assetUrl('images/beach-boardwalk.webp')}
         width="575"
         height="767"
@@ -58,7 +57,7 @@ const galleryImages = [
       />
     </div>
     <div class="story">
-      <div data-scroll-reveal>
+      <div>
         <h2>Within the community</h2>
         <p>
           Swim at the Gulf-front pool or play a round of tennis or pickleball. The community also has a second
@@ -74,7 +73,6 @@ const galleryImages = [
         </nav>
       </div>
       <img
-        data-scroll-reveal
         src={assetUrl('images/pool-beach-view.jpg')}
         width="1200"
         height="900"
@@ -86,10 +84,9 @@ const galleryImages = [
   <section class="wrap gallery" aria-label="Barrier Dunes photo gallery">
     <div class="coastal-gallery">
       {galleryImages.map((image) => (
-        <figure data-scroll-reveal class="overflow-hidden rounded-sm bg-beach-sky/30">
+        <figure class="overflow-hidden rounded-sm bg-beach-sky/30">
           <a href={assetUrl(`images/gallery/home/${image.file}.webp`)} data-photo={image.alt}>
             <img
-              data-reveal-photo
               src={assetUrl(`images/gallery/home/${image.file}.webp`)}
               alt={image.alt}
               loading="lazy"
@@ -124,10 +121,6 @@ const galleryImages = [
     grid-column: 1 / -1;
     aspect-ratio: 16 / 9;
   }
-  .coastal-gallery figure:nth-child(3),
-  .coastal-gallery figure:nth-child(5) {
-    --reveal-delay: 80ms;
-  }
   @media (min-width: 768px) {
     .coastal-gallery {
       grid-template-columns: 1.4fr 1fr 1fr;
@@ -136,12 +129,21 @@ const galleryImages = [
       grid-area: 1 / 1 / span 2;
       aspect-ratio: auto;
     }
-    .coastal-gallery figure:nth-child(2) {
-      --reveal-delay: 80ms;
+  }
+
+  /* Only the entering edge of the photograph fades. Text stays fixed. */
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 25%) {
+    @media (prefers-reduced-motion: no-preference) {
+      .story img, .coastal-gallery figure {
+        animation: reveal-photo linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 25%;
+      }
     }
-    .coastal-gallery figure:nth-child(3) {
-      --reveal-delay: 160ms;
-    }
+  }
+  @keyframes reveal-photo {
+    from { opacity: .72; }
+    to { opacity: 1; }
   }
 
   .home-hero {

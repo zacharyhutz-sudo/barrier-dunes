@@ -24,7 +24,14 @@ const resources = navLinks.filter((link) =>
 <header class="site-head sticky top-0 z-50">
   <nav class="masthead wrap" aria-label="Primary navigation">
     <a href={routes.home} class="brand" aria-label="Barrier Dunes home">
-      <span aria-hidden="true">BD</span>Barrier Dunes
+      <svg class="monogram" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+        <circle cx="20" cy="20" r="19.4" fill="none" stroke="#85a299" />
+        <g fill="currentColor" fill-rule="evenodd" transform="translate(20.4 20) skewX(-9) translate(-20 -20)">
+          <path d="M8 13.5h5.7c3.2 0 5 1.1 5 3.2 0 1.6-1.2 2.7-3.2 3.1 2.4.3 3.8 1.4 3.8 3.2 0 2.4-2.1 3.5-5.5 3.5H8v-.6l1.75-.25v-11.3L8 14.1zm3.6.75v5.25h1.6c2.3 0 3.5-.95 3.5-2.8 0-1.65-1.1-2.45-3.2-2.45zm0 6v5.5h2.1c2.3 0 3.55-.9 3.55-2.75 0-1.8-1.25-2.75-3.8-2.75z"/>
+          <path d="M20.1 13.5h5c4.45 0 6.9 2.25 6.9 6.35 0 4.2-2.7 6.65-7 6.65h-4.9v-.6l1.65-.25v-11.3l-1.65-.25zm3.5.75v11.5h1.25c3.4 0 5.05-1.95 5.05-5.9 0-3.8-1.65-5.6-4.95-5.6z"/>
+        </g>
+      </svg>
+      Barrier Dunes
     </a>
     <div class="desktop-links">
       {navLinks
@@ -88,7 +95,7 @@ const resources = navLinks.filter((link) =>
     aria-label="Site menu"
     class="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent text-beach-slate"
   >
-    <div class="mobile-menu-panel ml-auto flex h-full w-[88%] max-w-sm flex-col overflow-y-auto overscroll-contain bg-white p-5 shadow-xl sm:p-8">
+    <div class="mobile-menu-panel ml-auto flex h-full w-[88%] max-w-sm flex-col overflow-y-auto overscroll-contain bg-white p-5 sm:p-8">
       <button
         id="mobile-menu-close"
         type="button"
@@ -115,12 +122,11 @@ const resources = navLinks.filter((link) =>
         {[
           { text: 'Home', href: routes.home, current: currentPath === normalizePath(routes.home) },
           ...navLinks,
-        ].map((link, index) => (
+        ].map((link) => (
           <a
             href={link.href}
             aria-current={link.current ? 'page' : undefined}
             class="mobile-menu-link flex min-h-12 items-center justify-between gap-3 border-b border-beach-sky px-2 py-3 font-serif text-lg hover:text-beach-teal"
-            style={`--menu-link-delay: ${Math.min(index * 12, 60)}ms`}
           >
             <span>{link.text}</span>
           </a>
@@ -160,18 +166,10 @@ const resources = navLinks.filter((link) =>
       serif;
     letter-spacing: -0.035em;
   }
-  .brand span {
-    display: grid;
-    place-items: center;
-    border: 1px solid #85a299;
-    border-radius: 50%;
-    height: 40px;
-    width: 40px;
-    font-size: 17px;
-    color: #326358;
-    font-style: italic;
-    letter-spacing: -0.06em;
-    padding-right: 2px;
+  .monogram {
+    width:40px;
+    height:40px;
+    color:#326358;
   }
   .desktop-links {
     gap: clamp(22px, 3vw, 44px);
@@ -241,10 +239,9 @@ const resources = navLinks.filter((link) =>
       font-size: 22px;
       gap: 10px;
     }
-    .brand span {
+    .monogram {
       width: 34px;
       height: 34px;
-      font-size: 15px;
     }
     .desktop-links {
       display: none;
@@ -267,37 +264,12 @@ const resources = navLinks.filter((link) =>
   #mobile-menu::backdrop {
     background: rgb(32 52 62 / 50%);
   }
-  :global(body:has(#mobile-menu[open])) {
+  :global(html:has(#mobile-menu[open])) {
     overflow: hidden;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    #mobile-menu[open] .mobile-menu-panel {
-      animation: menu-slide 240ms ease-out;
-    }
-    #mobile-menu[open] .mobile-menu-link {
-      animation: menu-link 170ms ease-out var(--menu-link-delay) both;
-    }
-  }
-
-  @keyframes menu-slide {
-    from {
-      transform: translateX(100%);
-    }
-    to {
-      transform: translateX(0);
-    }
-  }
-
-  @keyframes menu-link {
-    from {
-      opacity: 0.65;
-      transform: translateX(6px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
+  .mobile-menu-panel {
+    box-shadow: -4px 0 18px rgb(20 35 42 / 12%);
   }
 </style>
 
@@ -323,21 +295,48 @@ const resources = navLinks.filter((link) =>
   const closeButton = document.querySelector<HTMLButtonElement>('#mobile-menu-close');
 
   if (menuButton && menu && closeButton) {
+    const panel = menu.querySelector<HTMLElement>('.mobile-menu-panel')!;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let slide: Animation | undefined;
+
+    function movePanel(closing: boolean) {
+      const immediate = reducedMotion.matches || !panel.animate;
+      const from = closing ? getComputedStyle(panel).transform : 'translate3d(100%,0,0)';
+      slide?.cancel();
+      if (immediate) {
+        if (closing) menu.close();
+        return;
+      }
+      const animation = panel.animate(
+        [{ transform: from }, { transform: closing ? 'translate3d(100%,0,0)' : 'translate3d(0,0,0)' }],
+        { duration: closing ? 140 : 185, easing: closing ? 'ease-in' : 'cubic-bezier(.2,.75,.25,1)', fill: 'both' },
+      );
+      slide = animation;
+      animation.onfinish = () => {
+        if (slide !== animation) return;
+        if (closing) menu.close();
+        slide?.cancel();
+        slide = undefined;
+      };
+    }
+
     menuButton.addEventListener('click', () => {
       menu.showModal();
       menuButton.setAttribute('aria-expanded', 'true');
+      movePanel(false);
     });
 
-    closeButton.addEventListener('click', () => menu.close());
-
+    closeButton.addEventListener('click', () => movePanel(true));
     menu.addEventListener('click', (event) => {
-      if (event.target === menu || (event.target instanceof Element && event.target.closest('a'))) {
-        menu.close();
-      }
+      if (event.target === menu) movePanel(true);
+      else if (event.target instanceof Element && event.target.closest('a')) menu.close();
     });
 
     menu.addEventListener('close', () => {
-      menuButton.setAttribute('aria-expanded', String(menu.open));
+      if (menu.open) return;
+      slide?.cancel();
+      slide = undefined;
+      menuButton.setAttribute('aria-expanded', 'false');
     });
 
     window.matchMedia('(min-width: 960px)').addEventListener('change', ({ matches }) => {

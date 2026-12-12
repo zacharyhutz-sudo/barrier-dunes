@@ -336,15 +336,15 @@
   z-index: 1100;
   height: 100dvh;
   width: min(100%, 43rem);
-  transform: translateX(102%);
+  transform: translate3d(102%, 0, 0);
   overflow: hidden;
   background: #fff;
-  box-shadow: -20px 0 60px rgba(20, 35, 42, 0.2);
-  transition: transform 0.22s ease;
+  box-shadow: -6px 0 22px rgba(20, 35, 42, 0.14);
+  transition: transform 180ms cubic-bezier(.2,.75,.25,1);
   visibility: hidden;
 }
 .admin-drawer.is-open {
-  transform: translateX(0);
+  transform: translate3d(0, 0, 0);
   visibility: visible;
 }
 .admin-icon-button {

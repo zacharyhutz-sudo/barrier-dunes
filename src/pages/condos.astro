@@ -4,7 +4,7 @@ import SaveStay from '../components/SaveStay.astro';
 import {assetUrl, routes} from '../lib/routes.js';
 import {rentals,amenities} from '../lib/rentals.js';
 import '../styles/stays.css';
-const filters=[...new Set(rentals.flatMap(r=>r.tags))];
+const filters=[...new Set(rentals.flatMap(r=>r.tags))].sort();
 const facts=[
   ['Bedrooms',r=>r.bedrooms],['Beds',r=>r.beds],['Capacity',r=>r.guests],['Bathrooms',r=>r.baths],
   ['Pet policy',r=>r.pets],['Highlights',r=>r.features.join(' · ')]
@@ -45,7 +45,7 @@ const facts=[
           <div class="stay-info">
             <a class="map-jump" href="#community-map" data-pin={r.slug}><span>{i+1}</span>{r.address || 'View on map'} ↗</a>
             <h2><a href={routes.condos+r.slug+'/'}>{r.name}</a></h2>
-            <p class="stay-spec">{r.bedrooms} bedrooms · {r.baths} · {r.guests==='Ask owner' ? r.beds : r.guests}</p>
+            <p class="stay-spec">{r.bedrooms} bedrooms · {r.baths} · {r.guests==='Ask owner' ? 'Ask owner about capacity' : r.guests}</p>
             <p>{r.intro}</p>
             <div class="stay-actions">
               <a class="site-button" href={routes.condos+r.slug+'/'}>View condo</a>

@@ -1,0 +1,55 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import SaveStay from '../../components/SaveStay.astro';
+import Lightbox from '../../components/Lightbox.astro';
+import {assetUrl,routes} from '../../lib/routes.js';
+import {rentals} from '../../lib/rentals.js';
+import '../../styles/stays.css';
+export function getStaticPaths(){
+  return rentals.map(r=>({params:{slug:r.slug},props:{r}}));
+}
+const {r}=Astro.props;
+const pics=[
+  ['images/optimized/'+r.image+'-1000.webp',r.alt,r.name],
+  ['images/pool-beach-view.jpg','Gulf-front pool at Barrier Dunes','Community pool'],
+  ['images/gallery/home/boardwalk.webp','Beach access over the dunes','Community beach access']
+];
+---
+<Layout page="condos" rental={r}>
+  <article class="wrap property" data-detail={r.slug}>
+    <nav class="detail-nav" aria-label="Rental navigation">
+      <a href={routes.condos+'#'+r.id}>← All condos</a>
+      <button type="button" data-share hidden>Share</button>
+      <SaveStay rental={r}/>
+    </nav>
+    <h1>{r.name}</h1>
+    <p class="property-address">{r.address ? r.address+' · ' : ''}Barrier Dunes, Cape San Blas, FL</p>
+    <div class="property-photos">
+      {pics.map(([src,alt,label],i)=><a href={assetUrl(src)} data-photo={label}>
+        <img src={assetUrl(src)} alt={alt} fetchpriority={i===0?'high':'auto'}/>
+        <span>{i===0?'Expand photo':label}</span></a>)}
+    </div>
+    <Lightbox/>
+    <div class="property-copy">
+      <section>
+        <h2>Inside the condo</h2>
+        <p>{r.intro}</p>
+        <dl>{[['Bedrooms',r.bedrooms],['Beds',r.beds],['Bathrooms',r.baths],['Capacity',r.guests],['Pet policy',r.pets]].map(([k,v])=><div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        <h2>What’s included</h2>
+        <ul>{r.features.map(feature=><li>{feature}</li>)}</ul>
+      </section>
+      <aside>
+        <p class="kicker">Plan your stay</p><h2>Check dates &amp; rates</h2>
+        <p>Visit the {r.ownerDirect?'owner’s':'rental manager’s'} site for current availability, full photos, fees and booking terms.</p>
+        <a class="site-button" target="_blank" rel="sponsored noopener noreferrer" data-availability={r.slug} href={r.link}>Check availability ↗</a>
+        <a class="text-action" href={routes.condos+'?pin='+r.slug+'#community-map'}>Locate on the community map →</a>
+        <a class="text-action" href={routes.guide}>Read the guest guide →</a>
+      </aside>
+    </div>
+  </article>
+  <section class="more-stays"><div class="wrap"><h2>More condos at Barrier Dunes</h2>
+    <div>{rentals.filter(other=>other.slug!==r.slug).map(other=><a href={routes.condos+other.slug+'/'}>
+      <img src={assetUrl('images/optimized/'+other.image+'-480.webp')} width="480" height="360" loading="lazy" alt=""/>
+      <h3>{other.name} →</h3></a>)}</div>
+  </div></section>
+</Layout>

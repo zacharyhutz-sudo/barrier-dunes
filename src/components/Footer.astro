@@ -3,6 +3,8 @@ import { routes } from '../lib/routes.js';
 
 const navLinks = [
 	{ text: 'Home', href: routes.home },
+	{ text: 'Guest Guide', href: routes.guide },
+	{ text: 'Community map', href: routes.condos + '#community-map' },
 	{ text: 'Condos', href: routes.condos },
 	{ text: 'Rules & Regulations', href: routes.rules },
 	{ text: 'Local Attractions', href: routes.attractions },
@@ -17,9 +19,10 @@ const navLinks = [
 		<div class="sm:col-span-2 text-center sm:text-left">
 			<h2 class="text-xl sm:text-2xl md:text-3xl font-serif mb-3 tracking-tight leading-tight">Barrier Dunes</h2>
 			<p class="max-w-md mx-auto md:mx-0 text-beach-slate/85 leading-relaxed font-sans text-sm">
-				A private residential complex on the St. Joseph Peninsula, Cape San Blas, Florida. 
-				Experience sugar-white sand dunes, emerald green waters, and a peaceful environment to live and play.
-			</p>
+				A private Gulf-front community on Cape San Blas, Florida. For reservations or help inside a rental, contact the owner or agency on your booking confirmation.
+            </p>
+            <p class="mt-5"><a class="site-button site-button--outline" href={routes.guide}>Plan your stay</a>
+            </p>
 		</div>
 
 		<!-- Links -->

@@ -1,7 +1,14 @@
 ---
+import Lightbox from '../components/Lightbox.astro';
 import Layout from '../layouts/Layout.astro';
 import { assetUrl, routes } from '../lib/routes.js';
 
+const guestLinks = [
+  ['Community map', routes.condos+'#community-map'],
+  ['Parking & vehicles',routes.rules+'#parking'],
+  ['Beach flags',routes.areaServices+'#beach-flags'],
+  ['Trash pickup',routes.rules+'#trash'],
+];
 const amenities = ['Gulf-front pool', 'Beach boardwalks', 'Community ponds', 'Tennis & pickleball'];
 const galleryImages = [
 	{ file: 'boardwalk', alt: 'Beach access and dunes near Barrier Dunes', position: '50% 60%' },
@@ -42,8 +49,8 @@ const galleryImages = [
 				<a href={routes.condos} class="site-button site-button--light">
 					Explore Condos
 				</a>
-				<a href={routes.communityResources} class="site-button site-button--outline-light">
-					Community Resources
+				<a href={routes.guide} class="site-button site-button--outline-light">
+					Guest Guide
 				</a>
 			</div>
 		</div>
@@ -61,7 +68,10 @@ const galleryImages = [
 		</div>
 	</section>
 
-	<!-- Content Section 1: The Area -->
+	<nav class="quick-public wrap" aria-label="Guest shortcuts">
+    {guestLinks.map(([text,url])=><a href={url}>{text}<span aria-hidden="true">↗</span></a>)}
+  </nav>
+  <!-- Content Section 1: The Area -->
 	<section class="py-12 md:py-20 bg-beach-sky/10">
 		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-7 md:gap-12 lg:gap-16 items-start">
 			<div data-scroll-reveal>
@@ -121,23 +131,24 @@ const galleryImages = [
 			<div class="coastal-gallery">
 				{galleryImages.map((image) => (
 					<figure data-scroll-reveal class="overflow-hidden rounded-sm bg-beach-sky/30">
-						<img data-reveal-photo src={assetUrl(`images/gallery/home/${image.file}.webp`)} alt={image.alt}
-							loading="lazy" decoding="async" style={{ objectPosition: image.position }} />
+						<a href={assetUrl(`images/gallery/home/${image.file}.webp`)} data-photo={image.alt}><img data-reveal-photo src={assetUrl(`images/gallery/home/${image.file}.webp`)} alt={image.alt}
+							loading="lazy" decoding="async" style={{ objectPosition: image.position }} /></a>
 					</figure>
 				))}
 			</div>
 		</div>
 	</section>
 
+	<Lightbox/>
 	<!-- Homeowner CTA -->
 	<section class="py-10 md:py-14 bg-beach-slate text-white text-center">
 		<div data-scroll-reveal class="max-w-xl mx-auto px-4">
-			<h2 class="text-2xl md:text-3xl font-serif mb-3">Homeowner Account Panel</h2>
+			<h2 class="text-2xl md:text-3xl font-serif mb-3">Homeowners</h2>
 			<p class="text-white/90 text-sm sm:text-base mb-5 leading-relaxed">
 				Sign in to manage your association documents and requests.
 			</p>
 			<a href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer" class="site-button site-button--outline-light">
-				Homeowner portal
+				Owner Portal
 			</a>
 		</div>
 	</section>

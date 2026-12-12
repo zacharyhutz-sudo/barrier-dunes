@@ -1,0 +1,219 @@
+import { rentals, amenities, rentalGroups } from '../lib/rentals.js';
+import { rentalEvent } from './stays.js';
+const q = (selector) => document.querySelector(selector);
+const all = (selector) => [...document.querySelectorAll(selector)];
+const cards = all('[data-listing]');
+const saved = q('[data-saved-only]');
+const feature = q('[data-feature]');
+const compare = q('[data-compare]');
+const dialog = q('dialog.compare');
+q('.stay-tools').hidden = false;
+function filter() {
+  const only = saved.getAttribute('aria-pressed') === 'true';
+  let count = 0,
+    total = 0;
+  for (const card of cards) {
+    const picked = card.querySelector('[data-save]').getAttribute('aria-pressed') === 'true';
+    if (picked) total++;
+    card.hidden =
+      (only && !picked) || Boolean(feature.value && !card.dataset.tags.split('|').includes(feature.value));
+    if (!card.hidden) count++;
+  }
+  saved.textContent = 'Saved (' + total + ')';
+  q('[data-count]').textContent = count + ' of ' + cards.length + ' rentals';
+  q('[data-no-stays]').hidden = count !== 0;
+  compare.disabled = count < 2;
+  compare.textContent = count > 1 ? 'Compare ' + count + ' rentals' : 'Compare rentals';
+}
+function reset() {
+  feature.value = '';
+  saved.setAttribute('aria-pressed', 'false');
+  filter();
+}
+saved.onclick = () => {
+  saved.setAttribute('aria-pressed', String(saved.getAttribute('aria-pressed') !== 'true'));
+  filter();
+};
+feature.onchange = filter;
+document.addEventListener('bd-shortlist', filter);
+q('[data-clear]').onclick = () => {
+  reset();
+  feature.focus();
+};
+const viewport = q('.compare-scroll');
+const paging = q('.compare-paging');
+const [back, forward] = paging.querySelectorAll('button');
+function updatePaging() {
+  const end = viewport.scrollWidth - viewport.clientWidth;
+  paging.hidden = end <= 1;
+  back.disabled = viewport.scrollLeft <= 1;
+  forward.disabled = viewport.scrollLeft >= end - 1;
+}
+function pageBy(direction) {
+  const column = viewport.querySelector('th[data-col]:not([hidden])');
+  viewport.scrollBy(direction * column.offsetWidth, 0);
+}
+back.onclick = () => pageBy(-1);
+forward.onclick = () => pageBy(1);
+viewport.onscroll = updatePaging;
+window.addEventListener('resize', () => {
+  if (dialog.open) updatePaging();
+});
+compare.onclick = () => {
+  const shown = new Set(cards.filter((card) => !card.hidden).map((card) => card.dataset.listing));
+  all('[data-col]').forEach((cell) => (cell.hidden = !shown.has(cell.dataset.col)));
+  dialog.showModal();
+  viewport.scrollTo(0, 0);
+  updatePaging();
+};
+dialog.querySelector('button').onclick = () => dialog.close();
+filter();
+function revealAnchor() {
+  const card = cards.find((item) => '#' + item.id === location.hash);
+  if (card?.hidden) {
+    reset();
+    card.scrollIntoView();
+  }
+}
+window.addEventListener('hashchange', revealAnchor);
+revealAnchor();
+
+let pending;
+const status = q('[data-map-status]');
+const mapElement = q('#condo-map');
+const resetMap = q('.map-reset');
+async function initialize() {
+  const [L] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
+  const mobile = matchMedia('(max-width:759px)').matches;
+  const map = L.map(mapElement, { scrollWheelZoom: false, dragging: !mobile, maxZoom: 19, zoomSnap: 0.25 });
+  const allPoints = [...amenities.map((a) => a.coords), ...rentals.map((r) => r.coordinates)];
+  function fit() {
+    map.closePopup();
+    map.setMinZoom(0);
+    map.fitBounds(allPoints, { padding: [30, 30], maxZoom: 18, animate: false });
+    map.setMinZoom(map.getZoom());
+    highlight();
+  }
+  function highlight(keys = []) {
+    all('[data-locate],[data-amenity]').forEach((control) => {
+      control.classList.toggle('chosen', keys.includes(control.dataset.locate ?? control.dataset.amenity));
+    });
+  }
+  fit();
+  const tiles = L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {
+      attribution:
+        'Tiles © Esri — Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+      maxZoom: 19,
+    },
+  );
+  let hasTile = false;
+  tiles.on('loading', () => {
+    hasTile = false;
+  });
+  tiles.on('tileload', () => {
+    hasTile = true;
+    status.hidden = true;
+  });
+  tiles.on('load', () => {
+    if (!hasTile) {
+      status.textContent = 'Satellite images unavailable. Pins still show relative locations.';
+      status.hidden = false;
+    }
+  });
+  tiles.addTo(map);
+  resetMap.hidden = false;
+  resetMap.onclick = fit;
+  const markers = new Map();
+  for (const group of rentalGroups(rentals)) {
+    const title = group.map((r) => r.name).join(' and ');
+    const label = group.map((r) => rentals.indexOf(r) + 1).join('·');
+    const width = group.length > 1 ? 43 : 31;
+    // At overview scale, put adjacent labels on opposite sides of the two pins.
+    function pinIcon() {
+      const near = rentals.find(
+        (r) =>
+          r.coordinates !== group[0].coordinates &&
+          !group.includes(r) &&
+          map.latLngToLayerPoint(group[0].coordinates).distanceTo(map.latLngToLayerPoint(r.coordinates)) < 41,
+      );
+      const offset = near ? (Math.sign(group[0].coordinates[1] - near.coordinates[1]) * width) / 2 : 0;
+      return L.divIcon({
+        className: 'rental-pin',
+        html: label,
+        iconSize: [width, 31],
+        iconAnchor: [width / 2 - offset, 15],
+      });
+    }
+    const icon = pinIcon();
+    const popup = document.createElement('div');
+    for (const rental of group) {
+      const card = cards.find((c) => c.dataset.listing === rental.slug);
+      const link = document.createElement('a');
+      link.className = 'popup-stay';
+      link.href = card.querySelector('h2 a').href;
+      const thumb = document.createElement('img');
+      thumb.alt = '';
+      thumb.src = card.querySelector('img').src.replace('-1000.webp', '-480.webp');
+      link.append(thumb, rental.name + ' →');
+      popup.append(link);
+    }
+    const marker = L.marker(group[0].coordinates, { icon, title, zIndexOffset: 500 })
+      .addTo(map)
+      .bindPopup(popup, { minWidth: 180, maxWidth: 230 });
+    map.on('zoomend', () => marker.setIcon(pinIcon()));
+    marker.on('popupopen', () => highlight(group.map((item) => item.slug)));
+    for (const rental of group) markers.set(rental.slug, marker);
+  }
+  map.on('popupclose', () => highlight());
+  for (const [index, a] of amenities.entries()) {
+    const icon = L.divIcon({ className: 'amenity-pin', html: '<span></span>', iconSize: [24, 24] });
+    const marker = L.marker(a.coords, { icon, title: a.name }).addTo(map).bindPopup(a.name);
+    marker.on('popupopen', () => highlight([String(index)]));
+    markers.set(String(index), marker);
+  }
+  function focus(key) {
+    const marker = markers.get(key);
+    if (!marker) return;
+    map.invalidateSize();
+    map.setView(marker.getLatLng(), 19, { animate: false });
+    marker.openPopup();
+    if (mobile) mapElement.scrollIntoView({ block: 'center' });
+    if (rentals.some((r) => r.slug === key)) rentalEvent(key, 'map');
+  }
+  all('[data-locate],[data-amenity]').forEach((el) => {
+    el.disabled = false;
+    el.onclick = (ev) => {
+      ev.preventDefault();
+      focus(el.dataset.locate ?? el.dataset.amenity);
+    };
+  });
+  return focus;
+}
+function loadMap() {
+  return (pending ??= initialize().catch(() => {
+    status.hidden = false;
+    status.textContent = 'Map unavailable. Use the rental links to return to the listings.';
+    return () => {};
+  }));
+}
+all('[data-pin]').forEach((a) =>
+  a.addEventListener('click', async () => {
+    (await loadMap())(a.dataset.pin);
+  }),
+);
+const pin = new URLSearchParams(location.search).get('pin');
+if (pin) loadMap().then((focus) => focus(pin));
+else if ('IntersectionObserver' in window) {
+  const near = new IntersectionObserver(
+    ([entry]) => {
+      if (entry.isIntersecting) {
+        near.disconnect();
+        loadMap();
+      }
+    },
+    { rootMargin: '500px' },
+  );
+  near.observe(mapElement);
+} else loadMap();

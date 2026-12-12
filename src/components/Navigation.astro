@@ -6,11 +6,12 @@ const currentPath = normalizePath(Astro.url.pathname);
 const navLinks = [
 	{ text: 'Home', href: routes.home },
 	{ text: 'Condos', href: routes.condos },
-	{ text: 'Rules & Regulations', href: routes.rules },
-	{ text: 'Local Attractions', href: routes.attractions },
+	{ text: 'Guest Guide', href: routes.guide },
+	{ text: 'Rules', href: routes.rules },
+	{ text: 'Explore', href: routes.attractions },
 	{ text: 'Area Services', href: routes.areaServices },
-	{ text: 'Community Resources', href: routes.communityResources },
-].map((link) => ({ ...link, current: normalizePath(link.href) === currentPath }));
+	{ text: 'Community', href: routes.communityResources },
+].map((link) => ({ ...link, current: normalizePath(link.href) === currentPath || (link.href === routes.condos && currentPath.startsWith(routes.condos)) }));
 ---
 
 <header class="bg-beach-ivory border-b border-beach-sky/30 sticky top-0 z-50">
@@ -34,7 +35,7 @@ const navLinks = [
 				</a>
 			))}
 			<a href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer" class="site-button whitespace-nowrap">
-				HOA Login
+				Owner Portal
 			</a>
 		</div>
 
@@ -60,7 +61,7 @@ const navLinks = [
 					</a>
 				))}
 				<a href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer" class="site-button mt-5">
-					HOA Login
+					Owner Portal
 				</a>
 			</nav>
 			<p class="mt-auto pt-7 text-center text-[11px] uppercase tracking-[.16em] text-beach-sand-dark">Established on the St. Joseph Peninsula</p>

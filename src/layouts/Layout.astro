@@ -1,4 +1,5 @@
 ---
+import '../styles/public.css';
 import Navigation from '../components/Navigation.astro';
 import Footer from '../components/Footer.astro';
 import { assetUrl } from '../lib/routes.js';
@@ -7,12 +8,19 @@ import { pages, photoDescriptions, publicOrigin } from '../lib/seo';
 
 interface Props {
 	page: keyof typeof pages | 'notFound';
+  rental?: (typeof import('../lib/rentals.js').rentals)[number];
 }
 
-const { page } = Astro.props;
-const seo = page === 'notFound' ? null : pages[page];
+const { page, rental } = Astro.props;
+const seo = rental ? {
+  path: '/condos/' + rental.slug + '/',
+  title: rental.name + ' | Barrier Dunes, Cape San Blas',
+  description: rental.intro,
+  photo: 'community' as const,
+} : page === 'notFound' ? null : pages[page];
 const canonical = seo && publicOrigin + seo.path;
-const image = seo && `${publicOrigin}/images/social/${seo.photo}.jpg`;
+const imageAlt = rental?.alt || (seo && photoDescriptions[seo.photo]);
+const image = rental ? publicOrigin + '/images/optimized/' + rental.image + '-1000.webp' : seo && `${publicOrigin}/images/social/${seo.photo}.jpg`;
 const homeSchema = {
 	'@context': 'https://schema.org',
 	'@graph': [
@@ -52,15 +60,15 @@ const homeSchema = {
 				<meta property="og:title" content={seo.title} />
 				<meta property="og:description" content={seo.description} />
 				<meta property="og:image" content={image} />
-				<meta property="og:image:type" content="image/jpeg" />
-				<meta property="og:image:width" content="1200" />
-				<meta property="og:image:height" content="630" />
-				<meta property="og:image:alt" content={photoDescriptions[seo.photo]} />
+				<meta property="og:image:type" content={rental ? 'image/webp' : 'image/jpeg'} />
+				<meta property="og:image:width" content={rental ? '1000' : '1200'} />
+				<meta property="og:image:height" content={rental ? '750' : '630'} />
+				<meta property="og:image:alt" content={imageAlt} />
 				<meta name="twitter:card" content="summary_large_image" />
 				<meta name="twitter:title" content={seo.title} />
 				<meta name="twitter:description" content={seo.description} />
 				<meta name="twitter:image" content={image} />
-				<meta name="twitter:image:alt" content={photoDescriptions[seo.photo]} />
+				<meta name="twitter:image:alt" content={imageAlt} />
 			</>
 		) : <meta name="robots" content="noindex" />}
 		{page === 'home' && <script type="application/ld+json" set:html={JSON.stringify(homeSchema)} />}
@@ -69,8 +77,9 @@ const homeSchema = {
 		<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
 	</head>
 	<body class="public-site bg-beach-ivory font-sans text-beach-slate min-h-screen flex flex-col">
+		<a href="#main" class="skip-content">Skip to content</a>
 		<Navigation />
-		<main class="flex-grow">
+		<main id="main" tabindex="-1" class="flex-grow">
 			<slot />
 		</main>
 		<Footer />

@@ -30,9 +30,10 @@ const contacts = [
 	<PageHero title="Area & Emergency Services"
 		image="images/hero.webp"
 		imagePosition="center 49%">
-		<p>Directories and safety systems to assist homeowners and guests while in Gulf County.</p>
+		<p>Find emergency contacts, local services and beach flag updates for Cape San Blas.</p>
 		<div class="mt-4 flex flex-wrap gap-2">
-			<a href="#emergency-contacts" class="site-button">Emergency contacts</a>
+			<a href="tel:911" class="site-button">Emergency · Call 911</a>
+      <a href="#emergency-contacts" class="site-button">All contacts</a>
 			<a href="https://www.facebook.com/sgcfire/" target="_blank" rel="noopener noreferrer" class="site-button site-button--outline">Beach flag updates</a>
 		</div>
 	</PageHero>
@@ -42,15 +43,15 @@ const contacts = [
 			<div class="grid grid-cols-1 lg:grid-cols-2 gap-10 md:gap-14 lg:gap-20">
 				
 				<!-- Safety & Fire -->
-				<div class="space-y-10 md:space-y-12">
+				<div id="beach-flags" class="space-y-10 md:space-y-12">
 					<div>
 						<h2 class="text-[11px] md:text-xs font-sans font-bold text-beach-sand-dark uppercase tracking-[.22em] mb-6 md:mb-8">Beach Safety</h2>
 						<h3 class="text-2xl md:text-3xl font-serif text-beach-slate mb-6">Beach Flag Warning System</h3>
 						<p class="text-beach-slate/90 font-sans text-[0.9375rem] sm:text-base leading-relaxed mb-8">
-							We encourage all guests to become familiar with the South Gulf Fire and Rescue's Flag Warning System. 
-							Cape San Blas maintains these flags to ensure you stay safe while enjoying the emerald waters. 
-							A dedicated volunteer maintains the beach flags during the winter season.
-						</p>
+							Check the latest updates from South Gulf County Fire &amp; Rescue before heading to the beach.</p>
+            <a class="text-action" href="https://www.facebook.com/sgcfire/" target="_blank" rel="noopener noreferrer">Beach flag updates on Facebook ↗</a>
+            <p class="mt-3"><a class="text-action" href="https://www.visitgulf.com/things-to-do/beaches/beach-safety/" target="_blank" rel="noopener noreferrer">Gulf County beach safety &amp; flag meanings ↗</a></p>
+            <p class="mt-3"><a class="text-action" href="https://www.sgcfirerescue.org/contact" target="_blank" rel="noopener noreferrer">Fire &amp; Rescue contacts ↗</a></p>
 
 					</div>
 
@@ -60,7 +61,7 @@ const contacts = [
 				</div>
 
 				<!-- Contacts and directories -->
-				<div class="space-y-12 md:space-y-16">
+				<div class="space-y-12 md:space-y-16 order-first lg:order-last">
 					<div id="emergency-contacts" tabindex="-1" class="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8 pt-6 md:pt-8 border-t border-beach-sky">
 						{contacts.map((cat) => (
 							<div class="min-w-0 rounded-sm border border-beach-sky bg-beach-sky/25 p-4 sm:p-5">
@@ -71,7 +72,7 @@ const contacts = [
 											<p class="text-sm font-semibold text-beach-slate">{contact.name}</p>
 											<p class="text-sm text-beach-slate/90 mt-1 leading-relaxed [overflow-wrap:anywhere]">{contact.href ? (
 													<a href={contact.href} class="inline-flex min-h-11 items-center underline underline-offset-4" aria-label={`${contact.name}, ${contact.info}`}>{contact.info}</a>
-												) : contact.info}</p>
+												) : cat.category === 'Addresses' ? <a class="text-action" href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(contact.info+', Florida 32456')} target="_blank" rel="noopener noreferrer">{contact.info} ↗</a> : contact.info}</p>
 										</li>
 									))}
 								</ul>
@@ -98,12 +99,12 @@ const contacts = [
 
 	<section class="py-16 md:py-24 bg-beach-slate text-white text-center">
 		<div data-scroll-reveal class="max-w-xl mx-auto px-4">
-			<h2 class="text-2xl font-serif mb-8">Homeowner Management</h2>
+			<h2 class="text-2xl font-serif mb-8">Homeowners</h2>
 			<p class="text-white/90 text-base leading-relaxed mb-6">
-				Already own a house in Barrier Dunes? Access the association panel to view full documentation and service contacts.
+				Sign in for association documents and service contacts.
 			</p>
 			<a href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer" class="site-button site-button--outline-light w-full sm:w-auto">
-				HOA Login
+				Owner Portal
 			</a>
 		</div>
 	</section>

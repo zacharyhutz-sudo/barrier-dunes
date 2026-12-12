@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PageHero from '../components/PageHero.astro';
-import { assetUrl } from '../lib/routes.js';
+import { assetUrl, routes } from '../lib/routes.js';
 ---
 
 <Layout page="communityResources">
@@ -12,9 +12,11 @@ import { assetUrl } from '../lib/routes.js';
 	</PageHero>
 	<nav aria-label="Community resource shortcuts" class="border-b border-beach-sky bg-beach-ivory">
 		<div class="mx-auto flex max-w-5xl flex-wrap gap-2 px-4 py-5">
-			<a class="site-button site-button--outline" href="#rental-issues">Rental issues</a>
+			<a class="site-button site-button--outline" href={routes.guide}>Guest guide</a>
+      <a class="site-button site-button--outline" href="#lost-and-found">Lost &amp; found</a>
+      <a class="site-button site-button--outline" href="#rental-issues">Rental issues</a>
 			<a class="site-button site-button--outline" href="#clubhouse">Clubhouse</a>
-			<a class="site-button" href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer">Owner login</a>
+			<a class="site-button" href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer">Owner Portal</a>
 		</div>
 	</nav>
 
@@ -25,17 +27,11 @@ import { assetUrl } from '../lib/routes.js';
 			<div id="rental-issues" tabindex="-1" class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-14 items-center">
 				<div data-scroll-reveal>
 					<h2 class="text-[11px] md:text-xs font-sans font-bold text-beach-sand-dark uppercase tracking-[.22em] mb-6 md:mb-8">Maintenance</h2>
-					<h3 class="text-2xl md:text-3xl font-serif text-beach-slate mb-6">Report Amenity Issues</h3>
+					<h3 class="text-2xl md:text-3xl font-serif text-beach-slate mb-6">Help with your rental</h3>
 					<p class="text-beach-slate/90 font-sans text-[0.9375rem] sm:text-base leading-relaxed mb-10">
-						If you are a renter at Barrier Dunes and need to report issues concerning our services, rental amenities, 
-						or missing items, please contact your <strong>rental contact person</strong> as shown on your rental contract.
-					</p>
-					<div class="p-6 md:p-8 bg-beach-sky/10 border-l-2 border-beach-sea">
-						<p class="text-sm text-beach-slate/90 leading-relaxed">
-							Note: The Association does not manage individual rentals directly. Issues within the home must be addressed via your rental agency or owner.
-						</p>
-					</div>
-				</div>
+						Contact the owner or agency listed on your rental agreement for gate access, missing items or repairs inside your condo. The association does not manage individual reservations.</p>
+          <a href={routes.guide} class="text-action">Read the guest guide →</a>
+        </div>
 				<div data-scroll-reveal="second" class="aspect-[4/3] md:aspect-square bg-beach-sea/5 overflow-hidden group rounded-sm">
 					<img data-reveal-photo
 						src={assetUrl('images/optimized/pool-overhead-1200.webp')}
@@ -57,53 +53,23 @@ import { assetUrl } from '../lib/routes.js';
 				<h2 class="mb-4 text-3xl md:text-4xl">Reserve the Barrier Dunes Clubhouse</h2>
 				<p class="max-w-2xl text-[0.9375rem] leading-relaxed text-white/95 sm:text-base">
 					The clubhouse is available for private events, meetings, and community gatherings.
-					Review the rental agreement and rules, then request a booking through the Homeowner Portal.
+					Review the rental agreement and rules, then request a booking through the Owner Portal.
 				</p>
 				<div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
 					<a href="https://irp-cdn.multiscreensite.com/98c7d9ee/files/uploaded/CLUBHOUSE%20RENTAL%20AGREEMENT%20August%202020.pdf" target="_blank" rel="noopener noreferrer" class="site-button site-button--outline-light">Download clubhouse agreement</a>
 					<a href="https://irp-cdn.multiscreensite.com/98c7d9ee/files/uploaded/BD%20Rules%20and%20Regulations%20Revised%2010-12-2020.pdf" target="_blank" rel="noopener noreferrer" class="site-button site-button--outline-light">Rules &amp; Regulations</a>
-					<a href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer" class="site-button site-button--light">Reserve through the homeowner portal</a>
+					<a href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer" class="site-button site-button--light">Reserve through the Owner Portal</a>
 				</div>
 			</section>
 
 			<!-- Lost & Found Integration -->
-			<div id="lost-and-found" class="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-14 items-start">
-				<div class="space-y-10 md:space-y-12">
-					<div>
-						<h2 class="text-[11px] md:text-xs font-sans font-bold text-beach-sand-dark uppercase tracking-[.22em] mb-6 md:mb-8">Community Assistance</h2>
-						<h3 class="text-2xl md:text-3xl font-serif text-beach-slate mb-6">Lost & Found</h3>
-						<p class="text-beach-slate/90 font-sans text-[0.9375rem] sm:text-base leading-relaxed mb-6">
-							The Barrier Dunes' Lost and Found helps reunite pets and property with their owners. 
-							Whether it's a family pet, sunglasses, or beach gear, use our community board to share information.
-						</p>
-					</div>
-
-					<div data-scroll-reveal class="p-5 md:p-7 bg-beach-sand/5 border border-beach-sand/20 rounded-sm">
-						<h4 class="text-[11px] md:text-xs font-sans uppercase tracking-[.16em] text-beach-sand-dark mb-4">Current Notices</h4>
-						<div class="flex items-center text-beach-slate/90 italic font-serif py-4 border-t border-beach-sand/10 text-sm">
-							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="mr-3 shrink-0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-							No active lost or found items.
-						</div>
-					</div>
-				</div>
-
-				<div class="bg-beach-slate p-5 sm:p-8 md:p-10 text-white rounded-sm shadow-md">
-					<h4 class="text-xl font-serif mb-6 text-beach-sea">Report an Item</h4>
-					<form class="space-y-6">
-						<div class="space-y-2">
-							<label for="lost-found-name" class="block text-xs tracking-wide text-white/90">Full Name</label>
-							<input id="lost-found-name" type="text" class="min-h-11 w-full rounded-sm border border-white/35 bg-white/10 px-3 py-2 text-base focus-visible:outline-beach-sea" placeholder="John Doe" />
-						</div>
-						<div class="space-y-2">
-							<label for="lost-found-description" class="block text-xs tracking-wide text-white/90">Item Description</label>
-							<textarea id="lost-found-description" class="min-h-24 w-full rounded-sm border border-white/35 bg-white/10 px-3 py-2 text-base focus-visible:outline-beach-sea" placeholder="Description..."></textarea>
-						</div>
-						<button type="submit" class="site-button site-button--light w-full">
-							Submit Notice
-						</button>
-					</form>
-				</div>
-			</div>
+			<section id="lost-and-found" class="border-t border-beach-sand/30 pt-10">
+        <p class="kicker">Community assistance</p>
+        <h2 class="mt-3 text-3xl">Lost &amp; found</h2>
+        <p class="mt-4 max-w-2xl leading-relaxed">For belongings left in your condo, contact your rental host. For items lost or found in a shared area, email Burg Management with a description, the location and the date.</p>
+        <a href="mailto:Paula@burgmanagement.com?subject=Barrier%20Dunes%20lost%20and%20found" class="site-button mt-5">Email Burg Management</a>
+        <p class="mt-3 text-sm">Paula@burgmanagement.com</p>
+      </section>
 
 		</div>
 	</section>
@@ -114,10 +80,10 @@ import { assetUrl } from '../lib/routes.js';
 			<h2 class="text-[11px] md:text-xs font-sans font-bold text-beach-sand-dark uppercase tracking-[.22em] mb-8">Homeowner Access</h2>
 			<h3 class="text-2xl md:text-3xl font-serif text-beach-slate mb-8 tracking-tight">Already own a property?</h3>
 			<p class="text-beach-slate/90 font-sans text-sm mb-12 leading-relaxed">
-				Login to your Homeowner Association account panel to view private community updates, manage documents, and submit maintenance requests.
+				Sign in to view community updates, manage documents and submit maintenance requests.
 			</p>
 			<a href="https://app.condocontrol.com/login?brand=barrier" target="_blank" rel="noopener noreferrer" class="site-button w-full sm:w-auto">
-				HOA Login
+				Owner Portal
 			</a>
 		</div>
 	</section>

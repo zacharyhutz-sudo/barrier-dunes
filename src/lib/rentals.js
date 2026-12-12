@@ -1,0 +1,116 @@
+// Stable IDs also support older links into the directory. Keep unknown facts explicit.
+const sabal = [29.74793, -85.39823];
+export const rentals = [
+  {
+    id: 'sherri',
+    ownerDirect: true,
+    slug: 'theres-always-time-for-the-sea',
+    name: "There's Always Time for the Sea",
+    image: 'time-for-the-sea',
+    alt: 'Raised balconies above a palm-lined carport',
+    link: 'https://theresalwaystimeforthesea.com',
+    coordinates: [29.74901, -85.39838],
+    bedrooms: 2,
+    beds: '1 king, 2 queens',
+    baths: '2 baths',
+    guests: 'Ask owner',
+    pets: 'Ask owner',
+    intro:
+      'Both bedrooms have a balcony of their own. Walk to the beach boardwalk, or head to the nearby pool and tennis courts.',
+    features: [
+      'Fully stocked gourmet kitchen',
+      'Private balcony off each bedroom',
+      'Close to the boardwalk, pool and courts',
+    ],
+    tags: ['Private balconies', 'Near courts'],
+  },
+  {
+    id: 'dune-reel-good',
+    slug: 'dune-reel-good',
+    name: 'Dune Reel Good',
+    image: 'dune-reel-good',
+    alt: 'View toward the Gulf between two rows of townhomes',
+    link: 'https://www.thecapeescape.com/cape-san-blas-vacation-rentals/dune-reel-good/',
+    coordinates: [29.74788, -85.39801],
+    bedrooms: 2,
+    beds: '1 king, 1 queen',
+    baths: '2 baths',
+    guests: 'Sleeps 6',
+    pets: 'No pets',
+    intro:
+      'The sand is about 200 steps away. Grab the beach gear, rinse off in the enclosed outdoor shower and settle in on one of two Gulf-side decks.',
+    features: [
+      'Tesla charger in the carport',
+      'Two large Gulf-side decks',
+      'Beach gear included',
+      'Outdoor shower with hot and cold water',
+    ],
+    tags: ['Beach gear', 'EV charging'],
+  },
+  {
+    id: 'on-beach-time',
+    slug: 'on-beach-time',
+    name: 'On Beach Time',
+    address: '118 Sabal Circle',
+    image: 'on-beach-time',
+    alt: 'On Beach Time marked on the right side of the building',
+    link: 'https://www.thecapeescape.com/cape-san-blas-vacation-rentals/beach-time/',
+    coordinates: sabal,
+    bedrooms: 2,
+    beds: '1 king, 1 queen',
+    baths: '2 full baths',
+    guests: 'Sleeps 6+',
+    pets: 'No pets',
+    intro:
+      'This end unit is a short walk from the beach boardwalk. The king suite opens to a private deck with a view of the Gulf.',
+    features: [
+      'Granite counters and stainless steel appliances',
+      'Covered parking and beach gear',
+      'Queen sleeper sofa and trundle',
+      'Private Gulf-view deck',
+    ],
+    tags: ['Beach gear', 'Gulf view'],
+  },
+  {
+    id: 'on-beach-time-2',
+    slug: 'on-beach-time-2',
+    name: 'On Beach Time 2',
+    address: '120 Sabal Circle',
+    image: 'on-beach-time-2',
+    alt: 'On Beach Time 2 marked above its screened deck',
+    link: 'https://www.thecapeescape.com/cape-san-blas-vacation-rentals/beach-time2/',
+    coordinates: sabal,
+    bedrooms: 2,
+    beds: '1 king, 1 queen',
+    baths: '2 full, 1 half bath',
+    guests: 'Sleeps 6',
+    pets: 'No pets',
+    intro:
+      'Eat outside on a screened deck facing the Gulf. Upstairs, the king suite has a soaking tub and its own open-air deck.',
+    features: [
+      'Screened dining area and gas grill',
+      'Private upstairs deck with Gulf views',
+      'Dedicated workspace',
+      'Short walk to the boardwalk',
+    ],
+    tags: ['Gulf view', 'Workspace', 'Screened deck'],
+  },
+];
+
+export const amenities = [
+  { name: 'Gated entrance', coords: [29.74821, -85.39611] },
+  { name: 'Beachfront pool', coords: [29.74852, -85.39932] },
+  { name: 'Interior pool', coords: [29.74931, -85.3978] },
+  { name: 'Tennis courts', coords: [29.74927, -85.39813] },
+  { name: 'Playground', coords: [29.74882, -85.3965] },
+];
+
+export function rentalGroups(items) {
+  const groups = new Map();
+  for (const rental of items) {
+    const key = rental.coordinates.join(',');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(rental);
+  }
+  return [...groups.values()];
+}

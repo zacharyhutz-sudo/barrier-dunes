@@ -1,0 +1,8 @@
+---
+const {rental} = Astro.props;
+---
+<button type="button" class="save-stay" data-save={rental.slug} aria-label={`Save ${rental.name}`} aria-pressed="false" hidden>
+  <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 21C9 18 2 13 2 8a5.4 5.4 0 0 1 10-3 5.4 5.4 0 0 1 10 3c0 5-7 10-10 13Z"/></svg>
+  <span>Save</span>
+</button>
+<script>import '../scripts/stays.js';</script>

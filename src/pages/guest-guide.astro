@@ -1,0 +1,73 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import {routes} from '../lib/routes.js';
+const topics=[
+  ['Arrival & gate access','The gate code changes monthly. Confirm the current code and check-in instructions with your host before you arrive.','general','General rules'],
+  ['Parking','Use the driveway for passenger vehicles. Keep streets and grass clear. Boats and trailers must fit under the unit.','parking','Parking rules'],
+  ['Trash pickup','March 15 through Labor Day, pickup is Monday, Wednesday and Friday. The rest of the year it’s Monday and Thursday. Bag household trash and close the garbage closet the night before.','trash','Disposal details'],
+  ['Pools & courts','Pools open at 9 a.m. and close at dusk. Tennis and pickleball courts are open from 8 a.m. to 10 p.m. Turn the lights off when you leave.','pools','Pool rules'],
+  ['Bringing a pet','Check your individual rental’s pet policy. Keep pets leashed, pick up after them and keep them out of the pool areas and courts.','pets','Pet rules'],
+  ['Beach access','Use the boardwalks and stay off the dunes. Bring beach gear back each day and fill in sand holes before dusk.','beach','Beach rules']
+];
+---
+<Layout page="guide">
+  <PageHero title="Guest guide" eyebrow="Your stay at Barrier Dunes" image="images/gallery/home/entrance.webp">
+    <p>Keep arrival details, community hours and useful contacts together for your stay.</p>
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a class="site-button" href={routes.condos+'#community-map'}>Community map</a>
+      <button class="site-button site-button--outline" data-print hidden>Print / Save PDF</button>
+    </div>
+  </PageHero>
+  <div class="wrap guide">
+    <h1 class="print-only">Barrier Dunes · Guest guide</h1>
+    <section aria-label="Guest essentials">
+      {topics.map(([title,copy,id,label],i)=><article>
+        <span class="kicker">0{i+1}</span>
+        <h2>{title}</h2><p>{copy}</p>
+        <div><a class="text-action" href={routes.rules+'#'+id}>{label} →</a>
+        {id==='pools'&&<a class="text-action" href={routes.rules+'#courts'}>Court rules →</a>}</div>
+      </article>)}
+    </section>
+    <aside><h2>Need help during your stay?</h2>
+      <p>For a problem inside the rental or an item left behind, contact the owner or agency listed on your booking confirmation. For emergencies, call <a href="tel:911">911</a>.</p>
+      <nav aria-label="Guest contacts">
+        <a href={routes.areaServices+'#emergency-contacts'}>Area contacts</a>
+        <a href={routes.areaServices+'#beach-flags'}>Beach flags</a>
+        <a href={routes.communityResources+'#lost-and-found'}>Lost &amp; found</a>
+        <a href={routes.attractions}>Explore the Cape</a>
+        <a href={routes.rules}>Full community rules</a>
+      </nav>
+    </aside>
+    <p class="print-only">Map, contacts and full rules at barrierdunes.org/guest-guide/</p>
+  </div>
+</Layout>
+<script>
+ const printButton=document.querySelector<HTMLButtonElement>('[data-print]')!;
+ printButton.hidden=false;
+ printButton.onclick=()=>window.print();
+</script>
+<style>
+ .guide {padding:40px 0 60px}
+ .guide section {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr));gap:18px}
+ .guide article {display:flex;flex-direction:column;align-items:start;padding:25px;background:white;border-radius:10px;border:1px solid #deded2}
+ .guide h2 {font-size:27px;margin:10px 0}
+ .guide article p {font-size:15px;line-height:1.75;color:#42534f;margin-bottom:12px;flex:1}
+ .guide aside {background:#244940;color:#fff;border-radius:10px;padding:clamp(20px,4vw,48px);margin-top:30px}
+ .guide aside p {max-width:70ch;line-height:1.7}
+ .guide aside a {color:white;text-decoration:underline;text-underline-offset:4px;font-weight:600}
+ .guide nav,.guide article div {display:flex;gap:4px 22px;flex-wrap:wrap}
+ .guide nav {margin-top:18px}
+ .guide nav a {display:flex;align-items:center;min-height:44px;font-size:14px}
+ .print-only {display:none}
+ @media print {
+  :global(body.public-site>header),:global(body.public-site>footer),:global(.page-hero),.guide nav,.guide article div,.guide .kicker {display:none!important}
+  .print-only {display:block;margin-bottom:12pt}
+  .guide {width:100%;padding:0;color:black}
+  .guide h1 {font-size:20pt}
+  .guide section {grid-template-columns:1fr 1fr;gap:10pt}
+  .guide article,.guide aside {padding:10pt;break-inside:avoid;color:black;background:white}
+  .guide h2 {font-size:14pt;margin:0 0 4pt}
+  .guide article p,.guide aside p,.guide aside a {font-size:10pt;line-height:1.4;color:black}
+ }
+</style>

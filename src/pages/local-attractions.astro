@@ -73,7 +73,11 @@ const activityCategories = [
 		<p>Explore parks, trails, and favorite local stops on Cape San Blas.</p>
 	</PageHero>
 
-	<section class="py-16 md:py-24 bg-white">
+	<nav class="quick-public wrap" aria-label="Explore by interest">
+    <a href="#parks">Parks &amp; trails ↓</a>
+    {activityCategories.map((cat,i)=><a href={'#category-'+i}>{cat.title} ↓</a>)}
+  </nav>
+  <section id="parks" class="py-16 md:py-24 bg-white">
 		<div class="max-w-7xl mx-auto px-4">
 			<h2 class="text-[11px] md:text-xs font-sans font-bold text-beach-sand-dark uppercase tracking-[.22em] mb-12 md:mb-16 text-center">Pristine Parks & Trails</h2>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10 lg:gap-14">
@@ -100,7 +104,7 @@ const activityCategories = [
 		<div class="max-w-7xl mx-auto px-4">
 			<div class="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-16">
 				{activityCategories.map((cat, index) => (
-					<div data-scroll-reveal={index === 0 ? 'first' : index === 1 ? 'second' : 'third'} class="min-w-0">
+					<div id={'category-'+index} data-scroll-reveal={index === 0 ? 'first' : index === 1 ? 'second' : 'third'} class="min-w-0">
 						<h3 class="text-beach-sea font-sans text-[11px] md:text-xs uppercase tracking-[.2em] mb-8 md:mb-12 border-b border-beach-sea/30 pb-4">{cat.title}</h3>
 						<ul class="space-y-6 md:space-y-8">
 							{cat.items.map((item) => (

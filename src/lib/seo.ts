@@ -13,6 +13,12 @@ export const pages = {
     description: 'Compare privately owned condo rentals at Barrier Dunes on Cape San Blas. See bedrooms, amenities, and community map locations, then check availability with each owner.',
     photo: 'community',
   },
+  guide: {
+    path: '/guest-guide/',
+    title: 'Barrier Dunes Guest Guide | Cape San Blas',
+    description: 'Plan your arrival at Barrier Dunes. Find parking, trash pickup, pool hours, community rules and help with your rental in one printable guide.',
+    photo: 'coast',
+  },
   rules: {
     path: '/rules-and-regulations/',
     title: 'Barrier Dunes Community Rules, Parking & Pets',

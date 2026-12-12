@@ -1,7 +1,7 @@
 ---
 import { assetUrl, routes } from '../lib/routes.js';
 
-const { title = 'HOA Admin' } = Astro.props;
+const { workspace = false, title = 'HOA Admin' } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -17,7 +17,7 @@ const { title = 'HOA Admin' } = Astro.props;
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet">
   </head>
   <body class="min-h-screen bg-beach-sky/10 text-beach-slate">
-    <header class="border-b border-beach-sky/30 bg-white">
+    {!workspace && <header class="border-b border-beach-sky/30 bg-white">
       <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
         <div>
           <a href={routes.home} class="font-serif text-xl uppercase tracking-widest text-beach-slate">Barrier Dunes</a>
@@ -25,7 +25,7 @@ const { title = 'HOA Admin' } = Astro.props;
         </div>
         <a href={routes.home} class="min-h-11 border border-beach-slate/30 px-4 py-3 text-[11px] font-sans uppercase tracking-[.16em] hover:border-beach-slate">Public site</a>
       </div>
-    </header>
+    </header>}
     <main><slot /></main>
   </body>
 </html>

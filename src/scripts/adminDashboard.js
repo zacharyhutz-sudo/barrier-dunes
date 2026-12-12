@@ -1,8 +1,16 @@
+import { recordForType, matchesCondition, hasLocation, csvEscape, healthForRecords, hasConflict } from '../lib/propertyView.js';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js';
-import { formatDisplayDate, formatDisplayDateTime } from '../lib/adminStatus.js';
+import { formatDisplayDate, getItemState } from '../lib/adminStatus.js';
 import { routes } from '../lib/routes.js';
 
+const desktop = window.matchMedia('(min-width: 768px)');
 const state = {
+  originalUnit: null,
+  opener: null,
+  quickItem: '',
+  refreshPending: false,
+  historyRequest: 0,
+  loadRequest: 0,
   user: null,
   profile: null,
   units: [],
@@ -37,10 +45,6 @@ const els = {
   export: q('[data-export]'),
   message: q('[data-admin-message]'),
 
-  summaryTotal: q('[data-summary-total]'),
-  summaryAttention: q('[data-summary-attention]'),
-  summaryMonitor: q('[data-summary-monitor]'),
-  summaryPaint: q('[data-summary-paint]'),
   paintSummary: q('[data-paint-summary]'),
 
   search: q('[data-search]'),
@@ -56,7 +60,8 @@ const els = {
   emptyClear: q('[data-empty-clear]'),
   addCondo: q('[data-add-condo]'),
 
-  mapAddCondo: q('[data-map-add-condo]'),
+  quick: q('[data-edit-mode]'),
+  exportOptions: q('[data-export-options]'),
   mapInstruction: q('[data-map-instruction]'),
   mapInstructionText: q('[data-map-instruction-text]'),
   cancelMapMode: q('[data-cancel-map-mode]'),
@@ -128,10 +133,6 @@ function selectedUnit() {
   return state.units.find((unit) => unit.id === state.selectedUnitId) || null;
 }
 
-function recordForType(unit, itemTypeId) {
-  return (unit?.unit_items || []).find((record) => (record.item_types?.id || record.item_type_id) === itemTypeId) || null;
-}
-
 function paintType() {
   return state.itemTypes.find((type) => type.slug === 'paint') || null;
 }
@@ -155,12 +156,29 @@ function materializedRecord(unit, type) {
   };
 }
 
+function columns() {
+  const type = state.itemTypes.find((item) => item.id === els.categoryFilter.value);
+  return type ? [type] : state.itemTypes;
+}
+
+function scheduleLabel(record) {
+  const due = getItemState(record);
+  if (!['overdue', 'due_soon'].includes(due.key)) return '';
+  return `<span class="schedule ${due.key}">${due.label} · ${escapeHtml(formatDisplayDate(record.due_date))}</span>`;
+}
+
 function unitHealth(unit) {
-  const conditions = state.itemTypes.map((type) => conditionForRecord(materializedRecord(unit, type)));
-  if (conditions.some((condition) => condition.key === 'open')) return 'attention';
-  if (conditions.some((condition) => condition.key === 'monitor')) return 'monitor';
-  if (conditions.some((condition) => condition.key === 'unknown')) return 'unknown';
-  return 'good';
+  const records = columns().map((type) => materializedRecord(unit, type));
+  return healthForRecords(records);
+}
+
+const healthLabels = {
+  attention: 'Needs attention', monitor: 'Monitor', unknown: 'Not reviewed', good: 'Good', na: 'N/A',
+};
+
+function healthPill(unit) {
+  const health = unitHealth(unit);
+  return conditionPill({ label: healthLabels[health], className: 'condition-' + health });
 }
 
 function latestUpdatedAt(unit) {
@@ -227,8 +245,8 @@ async function requireSession() {
   return true;
 }
 
-async function loadData({ preserveDrawer = true } = {}) {
-  const selected = preserveDrawer ? state.selectedUnitId : '';
+async function loadData() {
+  const request = ++state.loadRequest;
   const [unitsResult, itemTypesResult] = await Promise.all([
     supabase
       .from('units')
@@ -258,47 +276,43 @@ async function loadData({ preserveDrawer = true } = {}) {
       .order('severity_rank'),
   ]);
 
+  if (request !== state.loadRequest) return;
   if (unitsResult.error) throw unitsResult.error;
   if (itemTypesResult.error) throw itemTypesResult.error;
 
   state.units = unitsResult.data || [];
   state.itemTypes = itemTypesResult.data || [];
-  state.selectedUnitId = selected && state.units.some((unit) => unit.id === selected) ? selected : '';
+  els.export.disabled = false;
 
   renderCategoryOptions();
   renderAll();
 
-  if (state.selectedUnitId && els.drawer.classList.contains('is-open') && !state.drawerDirty) {
-    populateDrawer(state.selectedUnitId, { reloadHistory: false });
-  }
+  // Leave the open form intact. Its original timestamps are checked at save time.
 }
 
 function renderCategoryOptions() {
   const current = els.categoryFilter.value || 'all';
   els.categoryFilter.innerHTML = [
-    '<option value="all">Any category</option>',
+    '<option value="all">All categories</option>',
     ...state.itemTypes.map((type) => `<option value="${escapeHtml(type.id)}">${escapeHtml(type.label)}</option>`),
   ].join('');
   if ([...els.categoryFilter.options].some((option) => option.value === current)) els.categoryFilter.value = current;
 
   const paint = paintType();
+  if (!paint && state.quickFilter === 'paint') state.quickFilter = 'all';
   show(els.paintSummary, Boolean(paint));
 }
 
-function matchesQuickFilter(unit) {
-  if (state.quickFilter === 'all') return true;
-  if (state.quickFilter === 'attention') return state.itemTypes.some((type) => conditionForRecord(materializedRecord(unit, type)).key === 'open');
-  if (state.quickFilter === 'monitor') return state.itemTypes.some((type) => conditionForRecord(materializedRecord(unit, type)).key === 'monitor');
-  if (state.quickFilter === 'paint') {
-    const type = paintType();
-    return type ? conditionForRecord(materializedRecord(unit, type)).key === 'open' : true;
-  }
-  return true;
+function matchesQuickFilter(unit, filter = state.quickFilter) {
+  if (filter === 'all') return true;
+  const types = filter === 'paint' ? [paintType()].filter(Boolean) : columns();
+  const key = ['attention', 'paint'].includes(filter) ? 'open' : filter;
+  return types.some((type) => matchesCondition(materializedRecord(unit, type), key));
 }
 
 function visibleUnits() {
   const search = els.search.value.trim().toLowerCase();
-  const categoryId = els.categoryFilter.value;
+  const types = columns();
   const condition = els.conditionFilter.value;
 
   const filtered = state.units.filter((unit) => {
@@ -316,16 +330,8 @@ function visibleUnits() {
       if (!haystack.includes(search)) return false;
     }
 
-    if (condition !== 'all') {
-      if (categoryId === 'all') {
-        if (!state.itemTypes.some((type) => conditionForRecord(materializedRecord(unit, type)).key === condition)) return false;
-      } else {
-        const type = state.itemTypes.find((item) => item.id === categoryId);
-        if (!type || conditionForRecord(materializedRecord(unit, type)).key !== condition) return false;
-      }
-    }
-
-    return true;
+    return condition === 'all' || types.some((type) =>
+      matchesCondition(materializedRecord(unit, type), condition));
   });
 
   return filtered.sort(compareUnits);
@@ -342,8 +348,8 @@ function compareUnits(a, b) {
   if (state.columnSort?.kind === 'item') {
     const type = state.itemTypes.find((item) => item.id === state.columnSort.itemTypeId);
     if (type) {
-      const left = conditionForRecord(materializedRecord(a, type));
-      const right = conditionForRecord(materializedRecord(b, type));
+      const left = getItemState(materializedRecord(a, type));
+      const right = getItemState(materializedRecord(b, type));
       const rank = (left.rank - right.rank) || naturalUnitSort(a, b);
       return rank * state.columnSort.direction;
     }
@@ -351,7 +357,7 @@ function compareUnits(a, b) {
 
   if (els.sort.value === 'attention') {
     const severity = (unit) => {
-      const conditions = state.itemTypes.map((type) => conditionForRecord(materializedRecord(unit, type)));
+      const conditions = columns().map((type) => getItemState(materializedRecord(unit, type)));
       return Math.min(...conditions.map((item) => item.rank), 99);
     };
     return severity(a) - severity(b) || naturalUnitSort(a, b);
@@ -364,15 +370,13 @@ function compareUnits(a, b) {
 
 function renderSummary() {
   const units = state.units;
-  els.summaryTotal.textContent = units.length;
-  els.summaryAttention.textContent = units.filter((unit) => state.itemTypes.some((type) => conditionForRecord(materializedRecord(unit, type)).key === 'open')).length;
-  els.summaryMonitor.textContent = units.filter((unit) => state.itemTypes.some((type) => conditionForRecord(materializedRecord(unit, type)).key === 'monitor')).length;
-  const paint = paintType();
-  els.summaryPaint.textContent = paint
-    ? units.filter((unit) => conditionForRecord(materializedRecord(unit, paint)).key === 'open').length
-    : 0;
-
-  qa('[data-quick-filter]').forEach((button) => button.classList.toggle('is-active', button.dataset.quickFilter === state.quickFilter));
+  for (const button of qa('[data-quick-filter]')) {
+    const filter = button.dataset.quickFilter;
+    button.querySelector('.admin-summary-number').textContent =
+      units.filter((unit) => matchesQuickFilter(unit, filter)).length;
+    button.classList.toggle('is-active', state.quickFilter === filter);
+    button.setAttribute('aria-pressed', String(state.quickFilter === filter));
+  }
 }
 
 function sortIndicator(kind, itemTypeId = '') {
@@ -386,7 +390,7 @@ function renderTableHead() {
   els.tableHead.innerHTML = `<tr>
     <th><button type="button" class="admin-sort-header" data-sort-column="unit"><span>Condo</span>${sortIndicator('unit')}</button></th>
     <th><button type="button" class="admin-sort-header" data-sort-column="owner"><span>Owner</span>${sortIndicator('owner')}</button></th>
-    ${state.itemTypes.map((type) => `<th><button type="button" class="admin-sort-header" data-sort-column="item" data-item-type-id="${escapeHtml(type.id)}"><span>${escapeHtml(type.label)}</span>${sortIndicator('item', type.id)}</button></th>`).join('')}
+    ${columns().map((type) => `<th><button type="button" class="admin-sort-header" data-sort-column="item" data-item-type-id="${escapeHtml(type.id)}"><span>${escapeHtml(type.label)}</span>${sortIndicator('item', type.id)}</button></th>`).join('')}
     <th>Last updated</th>
   </tr>`;
 }
@@ -395,19 +399,21 @@ function renderConditionCell(unit, type) {
   const record = materializedRecord(unit, type);
   const condition = conditionForRecord(record);
   const date = completionDate(record);
-  return `<button type="button" class="condition-cell-button" data-open-unit="${escapeHtml(unit.id)}" data-focus-item="${escapeHtml(type.id)}">
-    ${conditionPill(condition)}
+  return `<button type="button" class="condition-cell-button" data-open-unit="${escapeHtml(unit.id)}" aria-label="Condo ${escapeHtml(unit.unit_number)}, ${escapeHtml(type.label)}, ${condition.label}" data-focus-item="${escapeHtml(type.id)}">
+    ${conditionPill(condition)}${scheduleLabel(record)}
     ${date ? `<div class="condition-date">${escapeHtml(shortDateLabel(type))} ${escapeHtml(formatDisplayDate(date))}</div>` : '<div class="condition-date">—</div>'}
   </button>`;
 }
 
 function renderTable() {
   const units = visibleUnits();
-  renderTableHead();
+  const customFilters = els.categoryFilter.value !== 'all' || els.conditionFilter.value !== 'all' || els.sort.value !== 'unit-asc';
+  q('[data-toggle-filters]').textContent = customFilters ? 'Filters •' : 'Filters';
+  if (desktop.matches) renderTableHead();
   els.resultCount.textContent = `${units.length} ${units.length === 1 ? 'condo' : 'condos'} shown`;
   show(els.emptyState, units.length === 0);
 
-  els.tableBody.innerHTML = units.map((unit) => `<tr>
+  els.tableBody.innerHTML = !desktop.matches ? '' : units.map((unit) => `<tr>
     <td>
       <button type="button" class="admin-unit-link" data-open-unit="${escapeHtml(unit.id)}">
         <span class="admin-unit-number">${escapeHtml(unit.unit_number)}</span>
@@ -420,23 +426,23 @@ function renderTable() {
         <span class="admin-unit-meta">${escapeHtml(unit.owner_email || unit.owner_phone || '')}</span>
       </button>
     </td>
-    ${state.itemTypes.map((type) => `<td>${renderConditionCell(unit, type)}</td>`).join('')}
+    ${columns().map((type) => `<td>${renderConditionCell(unit, type)}</td>`).join('')}
     <td class="whitespace-nowrap text-xs text-beach-slate/55">${escapeHtml(formatDisplayDate(latestUpdatedAt(unit)))}</td>
   </tr>`).join('');
 
-  els.mobileList.innerHTML = units.map((unit) => `<article class="admin-mobile-card">
+  els.mobileList.innerHTML = desktop.matches ? '' : units.map((unit) => `<article class="admin-mobile-card">
     <button type="button" class="flex w-full items-start justify-between gap-3 text-left" data-open-unit="${escapeHtml(unit.id)}">
       <div><div class="font-serif text-2xl text-beach-slate">Condo ${escapeHtml(unit.unit_number)}</div><div class="mt-1 text-sm text-beach-slate/60">${escapeHtml(unit.owner_name || unit.building || 'Barrier Dunes')}</div></div>
-      ${conditionPill({ ...CONDITION_META[unitHealth(unit) === 'good' ? 'complete' : unitHealth(unit) === 'attention' ? 'open' : unitHealth(unit) === 'monitor' ? 'monitor' : 'unknown'], label: unitHealth(unit) === 'good' ? 'All clear' : unitHealth(unit) === 'attention' ? 'Needs attention' : unitHealth(unit) === 'monitor' ? 'Monitor' : 'Not reviewed' })}
+      ${healthPill(unit)}
     </button>
     <div class="admin-mobile-grid">
-      ${state.itemTypes.map((type) => {
+      ${columns().map((type) => {
         const record = materializedRecord(unit, type);
         const condition = conditionForRecord(record);
         const date = completionDate(record);
-        return `<button type="button" class="admin-mobile-condition" data-open-unit="${escapeHtml(unit.id)}" data-focus-item="${escapeHtml(type.id)}">
+        return `<button type="button" class="admin-mobile-condition" data-open-unit="${escapeHtml(unit.id)}" aria-label="Condo ${escapeHtml(unit.unit_number)}, ${escapeHtml(type.label)}, ${condition.label}" data-focus-item="${escapeHtml(type.id)}">
           <div class="admin-mobile-condition-label">${escapeHtml(type.label)}</div>
-          ${conditionPill(condition)}
+          ${conditionPill(condition)}${scheduleLabel(record)}
           ${date ? `<div class="condition-date">${escapeHtml(shortDateLabel(type))} ${escapeHtml(formatDisplayDate(date))}</div>` : ''}
         </button>`;
       }).join('')}
@@ -447,10 +453,16 @@ function renderTable() {
 function renderAll() {
   renderSummary();
   renderTable();
-  if (state.map) renderMapMarkers();
+  if (state.map && state.activeView === 'map') renderMapMarkers();
 }
 
 function setQuickFilter(filter) {
+  els.conditionFilter.value = 'all';
+  if (filter === 'all') return clearFilters();
+  if (filter === 'paint') {
+    els.categoryFilter.value = paintType()?.id || 'all';
+    state.columnSort = null;
+  }
   state.quickFilter = filter;
   renderAll();
 }
@@ -476,15 +488,24 @@ function toggleColumnSort(kind, itemTypeId = '') {
 }
 
 function setView(view) {
+  if (view === 'map' && !window.L) {
+    setMessage('Map unavailable. Reload to try again.', 'error');
+    return;
+  }
+  if (state.mapMode && view !== 'map') {
+    if (state.pendingLatLng && !confirm('Discard this unsaved map location?')) return;
+    cancelMapMode({ keepView: false });
+  }
   state.activeView = view;
+  qa('[data-view-tab]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.viewTab === view)));
   qa('[data-view-tab]').forEach((button) => button.classList.toggle('is-active', button.dataset.viewTab === view));
   qa('[data-view-panel]').forEach((panel) => show(panel, panel.dataset.viewPanel === view));
 
   if (view === 'map') {
     ensureMap();
+    renderMapMarkers();
     setTimeout(() => {
       state.map?.invalidateSize();
-      fitMapToUnits();
     }, 30);
   }
 }
@@ -511,12 +532,17 @@ function drawerSnapshot() {
 }
 
 function updateDrawerDirty() {
+  for (const row of qa('[data-condition-editor]')) {
+    const status = row.querySelector('[data-condition-status]').value;
+    row.querySelector('.condition-pill').outerHTML = conditionPill(CONDITION_META[status]);
+  }
   state.drawerDirty = Boolean(state.drawerOriginal) && drawerSnapshot() !== state.drawerOriginal;
   els.drawerSaveStatus.textContent = state.drawerDirty ? 'Unsaved changes' : '';
 }
 
 function renderConditionEditors(unit) {
-  els.drawerItems.innerHTML = state.itemTypes.map((type) => {
+  const types = state.itemTypes.filter((type) => !state.quickItem || state.quickItem === type.id);
+  els.drawerItems.innerHTML = types.map((type) => {
     const record = materializedRecord(unit, type);
     const currentDate = completionDate(record);
     const disabled = canEditItems() ? '' : 'disabled';
@@ -531,6 +557,7 @@ function renderConditionEditors(unit) {
       <div class="admin-condition-fields">
         <label>
           <span class="admin-label">Current condition</span>
+          ${scheduleLabel(record)}
           <select data-condition-status class="admin-input" ${disabled}>
             <option value="complete" ${record.status === 'complete' ? 'selected' : ''}>Good</option>
             <option value="monitor" ${record.status === 'monitor' ? 'selected' : ''}>Monitor</option>
@@ -552,8 +579,11 @@ function renderConditionEditors(unit) {
   }).join('');
 }
 
-async function loadHistory(unitId) {
-  els.historyList.innerHTML = '<p class="text-sm text-beach-slate/60">Loading history…</p>';
+async function loadHistory(unitId, offset = 0) {
+  const request = ++state.historyRequest;
+  const more = q('[data-more-history]');
+  more.disabled = true;
+  if (!offset) els.historyList.innerHTML = '<p class="text-sm text-beach-slate/60">Loading history…</p>';
   const { data, error } = await supabase
     .from('unit_item_events')
     .select(`
@@ -562,15 +592,21 @@ async function loadHistory(unitId) {
       item_types(id,label,completion_date_label)
     `)
     .eq('unit_id', unitId)
+    .neq('event_type', 'initialized')
     .order('event_date', { ascending: false })
     .order('created_at', { ascending: false })
-    .limit(120);
+    .order('id', { ascending: false })
+    .range(offset, offset + 30);
+
+  if (request !== state.historyRequest || state.selectedUnitId !== unitId) return;
+  more.disabled = false;
+  show(more, Boolean(data?.length > 30));
 
   if (error) {
     els.historyList.innerHTML = `<p class="text-sm text-red-700">${escapeHtml(error.message)}</p>`;
     return;
   }
-  state.selectedEvents = data || [];
+  state.selectedEvents = [...(offset ? state.selectedEvents : []), ...data.slice(0, 30)];
   renderHistory();
 }
 
@@ -606,7 +642,7 @@ function renderHistory() {
   }).join('');
 }
 
-function populateDrawer(unitId, { focusItemId = '', reloadHistory = true } = {}) {
+function populateDrawer(unitId, { reloadHistory = true } = {}) {
   const unit = state.units.find((entry) => entry.id === unitId);
   if (!unit) return;
   state.selectedUnitId = unitId;
@@ -629,31 +665,51 @@ function populateDrawer(unitId, { focusItemId = '', reloadHistory = true } = {})
   els.saveCondo.textContent = (canEditItems() || canEditUnits()) ? 'Save Changes' : 'Read Only';
 
   renderConditionEditors(unit);
-  if (reloadHistory) {
+  if (reloadHistory && !state.quickItem) {
     els.historyDetails.open = false;
     els.historyList.innerHTML = '';
+    show(q('[data-more-history]'), false);
     loadHistory(unitId);
   }
   els.drawerSaveStatus.textContent = '';
   state.drawerOriginal = drawerSnapshot();
-
-  if (focusItemId) {
-    requestAnimationFrame(() => {
-      const target = els.drawerItems.querySelector(`[data-item-type-id="${CSS.escape(focusItemId)}"]`);
-      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  }
+  state.originalUnit = structuredClone(unit);
 }
 
-function openDrawer(unitId, focusItemId = '') {
-  populateDrawer(unitId, { focusItemId });
+function placeQuickEditor() {
+  const rect = state.opener.getBoundingClientRect();
+  const x = rect.right + 392 <= innerWidth ? rect.right + 8 : rect.left - 388;
+  const y = Math.min(rect.top - 20, innerHeight - els.drawer.offsetHeight - 12);
+  els.drawer.style.setProperty('--edit-x', Math.max(12, x) + 'px');
+  els.drawer.style.setProperty('--edit-y', Math.max(12, y) + 'px');
+}
+
+function openDrawer(unitId, focusItemId = '', opener = document.activeElement) {
+  if (!state.units.some((unit) => unit.id === unitId)) return;
+  setMessage('');
+  const type = state.itemTypes.find((item) => item.id === focusItemId);
+  state.opener = opener;
+  state.quickItem = type?.id || '';
+  els.drawer.classList.toggle('quick', !!type);
+  els.quick.textContent = type ? (canEditItems() ? 'Quick edit' : 'Condition') : 'Condo record';
+  populateDrawer(unitId);
+  if (type) {
+    q('[data-details]').querySelectorAll('input,textarea').forEach((field) => field.disabled = true);
+    els.drawerTitle.textContent += ' · ' + type.label;
+  }
+  q('.workspace').inert = true;
+  q('[data-record-scroll]').scrollTop = 0;
   els.drawer.classList.add('is-open');
   els.drawer.setAttribute('aria-hidden', 'false');
   show(els.drawerBackdrop, true);
   document.body.style.overflow = 'hidden';
+  if (type) placeQuickEditor();
+  const first = type && canEditItems() ? q('[data-condition-status]') : els.drawerClose;
+  first.focus({ preventScroll: true });
 }
 
 function closeDrawer({ force = false } = {}) {
+  if (state.saving && !force) return false;
   if (!force && state.drawerDirty && !confirm('Discard your unsaved changes?')) return false;
   els.drawer.classList.remove('is-open');
   els.drawer.setAttribute('aria-hidden', 'true');
@@ -661,90 +717,98 @@ function closeDrawer({ force = false } = {}) {
   document.body.style.overflow = '';
   state.drawerDirty = false;
   state.drawerOriginal = '';
+  state.quickItem = '';
+  state.originalUnit = null;
   state.selectedUnitId = '';
+  q('.workspace').inert = false;
+  if (state.opener?.isConnected) state.opener.focus({ preventScroll: true });
+  else els.search.focus({ preventScroll: true });
+  state.opener = null;
+  if (state.refreshPending) refreshRecords();
   return true;
 }
 
 async function saveDrawer(event) {
   event.preventDefault();
-  if (!state.selectedUnitId || (!canEditItems() && !canEditUnits())) return;
-  const unit = selectedUnit();
-  if (!unit) return;
-
+  const unit = state.originalUnit;
+  if (state.saving || !unit || !state.drawerDirty || (!canEditItems() && !canEditUnits())) return;
+  const original = JSON.parse(state.drawerOriginal);
+  const current = JSON.parse(drawerSnapshot());
+  const changed = canEditItems() ? current.items.filter((item, index) =>
+    JSON.stringify(item) !== JSON.stringify(original.items[index])) : [];
+  const details = !state.quickItem && canEditUnits() &&
+    JSON.stringify(current.unit) !== JSON.stringify(original.unit);
+  if (details && !current.unit.unit_number) {
+    els.drawerSaveStatus.textContent = 'Enter a condo number.';
+    return;
+  }
   state.saving = true;
-  els.saveCondo.disabled = true;
+  els.drawerForm.inert = true;
   els.drawerSaveStatus.textContent = 'Saving…';
-
+  let saved = 0;
+  const conflict = 'Another update was detected. Close and reopen this condo to review it.';
   try {
-    const original = JSON.parse(state.drawerOriginal || '{"unit":{},"items":[]}');
-
-    if (canEditUnits()) {
-      const currentUnit = {
-        unit_number: els.editNumber.value.trim(),
-        building: els.editBuilding.value.trim(),
-        owner_name: els.editOwner.value.trim(),
-        owner_email: els.editOwnerEmail.value.trim(),
-        owner_phone: els.editOwnerPhone.value.trim(),
-        notes: els.editNotes.value.trim(),
-      };
-      if (!currentUnit.unit_number) throw new Error('Condo number is required.');
-
-      if (JSON.stringify(currentUnit) !== JSON.stringify(original.unit || {})) {
-        const unitPayload = {
-          unit_number: currentUnit.unit_number,
-          display_name: `Unit ${currentUnit.unit_number}`,
-          building: currentUnit.building || null,
-          owner_name: currentUnit.owner_name || null,
-          owner_email: currentUnit.owner_email || null,
-          owner_phone: currentUnit.owner_phone || null,
-          notes: currentUnit.notes || null,
-        };
-        const { error } = await supabase.from('units').update(unitPayload).eq('id', unit.id);
-        if (error) throw error;
-      }
+    // Check only the fields being edited. Other categories may have changed independently.
+    const { data: latest, error } = await supabase.from('units')
+      .select('updated_at, unit_items(item_type_id,updated_at)')
+      .eq('id', unit.id).eq('is_active', true).single();
+    if (error) throw error;
+    if (hasConflict(unit, latest, details, changed)) {
+      throw new Error(conflict);
     }
-
-    if (canEditItems()) {
-      const originalMap = new Map((original.items || []).map((item) => [item.id, item]));
-      const changed = qa('[data-condition-editor]').map((row) => {
-        const current = {
-          id: row.dataset.itemTypeId,
-          status: row.querySelector('[data-condition-status]').value,
-          date: row.querySelector('[data-condition-date]').value,
-          notes: row.querySelector('[data-condition-notes]').value.trim(),
-        };
-        return JSON.stringify(current) !== JSON.stringify(originalMap.get(current.id)) ? current : null;
-      }).filter(Boolean);
-
-      for (const item of changed) {
-        const { error } = await supabase.rpc('set_unit_item_condition', {
-          p_unit_id: unit.id,
-          p_item_type_id: item.id,
-          p_status: item.status,
-          p_last_completed_date: item.date || null,
-          p_notes: item.notes || null,
-        });
-        if (error) throw error;
-      }
+    if (details) {
+      const payload = Object.fromEntries(Object.entries(current.unit).map(([k, v]) => [k, v || null]));
+      if (current.unit.unit_number !== original.unit.unit_number) payload.display_name = 'Unit ' + current.unit.unit_number;
+      const result = await supabase.from('units').update(payload).eq('id', unit.id)
+        .eq('updated_at', unit.updated_at).select('updated_at').maybeSingle();
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error(conflict);
+      unit.updated_at = result.data.updated_at;
+      original.unit = current.unit;
+      saved++;
     }
-
+    for (const item of changed) {
+      const result = await supabase.rpc('set_unit_item_condition', {
+        p_unit_id: unit.id, p_item_type_id: item.id, p_status: item.status,
+        p_last_completed_date: item.date || null, p_notes: item.notes || null,
+      });
+      if (result.error) throw result.error;
+      const row = Array.isArray(result.data) ? result.data[0] : result.data;
+      if (row) {
+        unit.unit_items = unit.unit_items.filter((r) => r.item_type_id !== item.id);
+        unit.unit_items.push(row);
+      }
+      original.items[original.items.findIndex((entry) => entry.id === item.id)] = item;
+      saved++;
+    }
     state.drawerDirty = false;
-    await loadData({ preserveDrawer: true });
-    populateDrawer(unit.id, { reloadHistory: true });
-    els.drawerSaveStatus.textContent = 'Saved';
-    setMessage(`Condo ${els.editNumber.value.trim()} saved.`, 'success');
+    state.refreshPending = false;
+    await loadData();
+    if (state.quickItem || !selectedUnit()) {
+      state.opener = qa('[data-focus-item]').find((button) =>
+        button.dataset.openUnit === unit.id && button.dataset.focusItem === state.quickItem);
+      closeDrawer({ force: true });
+    } else {
+      populateDrawer(unit.id);
+      els.drawerSaveStatus.textContent = 'Saved';
+    }
+    if (!els.drawer.classList.contains('is-open')) setMessage('Condo ' + current.unit.unit_number + ' saved.', 'success');
   } catch (error) {
-    els.drawerSaveStatus.textContent = 'Could not save';
-    setMessage(error.message || 'Unable to save condo.', 'error');
+    state.refreshPending = true;
+    state.drawerOriginal = JSON.stringify(original);
+    updateDrawerDirty();
+    const prefix = !state.drawerDirty ? 'Saved. Refresh failed. ' : saved ? 'Partially saved. ' : 'Could not save. ';
+    els.drawerSaveStatus.textContent = prefix + error.message;
   } finally {
     state.saving = false;
-    els.saveCondo.disabled = !canEditItems() && !canEditUnits();
+    els.drawerForm.inert = false;
+    if (!state.drawerDirty && state.refreshPending) refreshRecords();
   }
 }
 
 function markerIcon(unit) {
   const health = unitHealth(unit);
-  const className = health === 'attention' ? 'attention' : health === 'monitor' ? 'monitor' : health === 'good' ? 'good' : 'unknown';
+  const className = health;
   return window.L.divIcon({
     className: `admin-map-marker ${className}`,
     html: `<span>${escapeHtml(unit.unit_number)}</span>`,
@@ -762,13 +826,11 @@ function ensureMap() {
   }).addTo(state.map);
   state.map.on('click', onMapClick);
   renderMapMarkers();
-  fitMapToUnits();
 }
 
 function fitMapToUnits() {
   if (!state.map || state.mapMode) return;
-  const coords = state.units
-    .filter((unit) => Number.isFinite(Number(unit.lat)) && Number.isFinite(Number(unit.lng)))
+  const coords = visibleUnits().filter(hasLocation)
     .map((unit) => [Number(unit.lat), Number(unit.lng)]);
   if (coords.length === 1) state.map.setView(coords[0], 18);
   else if (coords.length > 1) state.map.fitBounds(coords, { padding: [35, 35], maxZoom: 18 });
@@ -776,19 +838,35 @@ function fitMapToUnits() {
 
 function renderMapMarkers() {
   if (!state.map) return;
-  state.markers.forEach((marker) => marker.remove());
-  state.markers.clear();
-
-  state.units.forEach((unit) => {
-    if (!Number.isFinite(Number(unit.lat)) || !Number.isFinite(Number(unit.lng))) return;
-    const marker = window.L.marker([Number(unit.lat), Number(unit.lng)], { icon: markerIcon(unit) })
-      .addTo(state.map)
-      .bindTooltip(`Condo ${escapeHtml(unit.unit_number)}`, { direction: 'top' });
+  const units = visibleUnits();
+  const mapped = units.filter(hasLocation);
+  const ids = new Set(mapped.map((unit) => unit.id));
+  q('[data-map-count]').textContent = (columns().length === 1 ? columns()[0].label : 'Overall condition') +
+    ' · ' + mapped.length + ' of ' + units.length + ' matching condos mapped';
+  for (const [id, marker] of state.markers) {
+    if (!ids.has(id)) {
+      marker.remove();
+      state.markers.delete(id);
+    }
+  }
+  for (const unit of mapped) {
+    const label = 'Condo ' + unit.unit_number + ' · ' + healthLabels[unitHealth(unit)];
+    const signature = JSON.stringify([unit.lat, unit.lng, label]);
+    const old = state.markers.get(unit.id);
+    if (old?.signature === signature) continue;
+    old?.remove();
+    const marker = window.L.marker([Number(unit.lat), Number(unit.lng)], {
+      icon: markerIcon(unit), title: label, alt: label,
+    }).addTo(state.map).bindTooltip(escapeHtml(label), { direction: 'top' });
+    marker.signature = signature;
     marker.on('click', () => {
       if (!state.mapMode) openDrawer(unit.id);
     });
     state.markers.set(unit.id, marker);
-  });
+  }
+  const extent = [...ids].sort().join(',');
+  if (extent !== state.extent) fitMapToUnits();
+  state.extent = extent;
 }
 
 function tempMarkerIcon() {
@@ -814,12 +892,12 @@ function setTempMarker(latlng) {
 }
 
 function startAddMode() {
-  if (!canEditUnits()) return;
-  if (!closeDrawer({ force: false }) && els.drawer.classList.contains('is-open')) return;
+  if (!canEditUnits() || state.mapMode) return;
   setView('map');
-  ensureMap();
+  if (!state.map) return;
   cancelMapMode({ keepView: true });
   state.mapMode = 'add';
+  els.addCondo.disabled = true;
   els.mapInstructionText.textContent = 'Click the condo on the map. Then drag the pin if you need to fine-tune the location.';
   show(els.mapInstruction, true);
   show(els.saveMapLocation, false);
@@ -832,18 +910,23 @@ function startMoveMode() {
   if (!canEditUnits()) return;
   const unit = selectedUnit();
   if (!unit) return;
+  if (!window.L) {
+    els.drawerSaveStatus.textContent = 'Map unavailable. Reload to try again.';
+    return;
+  }
   if (!closeDrawer({ force: false })) return;
-  state.selectedUnitId = unit.id;
   setView('map');
-  ensureMap();
+  if (!state.map) return;
   cancelMapMode({ keepView: true });
+  state.selectedUnitId = unit.id;
   state.mapMode = 'move';
+  els.addCondo.disabled = true;
   els.mapInstructionText.textContent = `Move Condo ${unit.unit_number}: click a new location or drag the highlighted pin, then save.`;
   show(els.mapInstruction, true);
   show(els.saveMapLocation, true);
   show(els.addCard, false);
   els.mapElement.style.cursor = 'crosshair';
-  if (Number.isFinite(Number(unit.lat)) && Number.isFinite(Number(unit.lng))) {
+  if (hasLocation(unit)) {
     setTempMarker({ lat: Number(unit.lat), lng: Number(unit.lng) });
     state.map.setView([Number(unit.lat), Number(unit.lng)], Math.max(state.map.getZoom(), 18));
   }
@@ -862,6 +945,8 @@ function onMapClick(event) {
 
 function cancelMapMode({ keepView = true } = {}) {
   state.mapMode = null;
+  state.selectedUnitId = '';
+  els.addCondo.disabled = false;
   state.pendingLatLng = null;
   if (state.tempMarker) {
     state.tempMarker.remove();
@@ -877,6 +962,7 @@ function cancelMapMode({ keepView = true } = {}) {
   show(els.addError, false);
   if (els.mapElement) els.mapElement.style.cursor = '';
   if (keepView && state.map) fitMapToUnits();
+  if (state.refreshPending) refreshRecords();
 }
 
 async function saveNewCondo(event) {
@@ -904,7 +990,7 @@ async function saveNewCondo(event) {
     if (error) throw error;
 
     cancelMapMode({ keepView: false });
-    await loadData({ preserveDrawer: false });
+    await loadData();
     renderMapMarkers();
     setMessage(`Condo ${unitNumber} added.`, 'success');
     if (data?.id) openDrawer(data.id);
@@ -928,7 +1014,7 @@ async function saveMovedLocation() {
     if (error) throw error;
     const id = state.selectedUnitId;
     cancelMapMode({ keepView: false });
-    await loadData({ preserveDrawer: false });
+    await loadData();
     renderMapMarkers();
     setMessage(`Condo ${unit?.unit_number || ''} location saved.`, 'success');
     openDrawer(id);
@@ -939,28 +1025,30 @@ async function saveMovedLocation() {
   }
 }
 
-function csvEscape(value) {
-  return `"${String(value ?? '').replaceAll('"', '""')}"`;
-}
-
-function exportSpreadsheet() {
-  const headers = ['Condo', 'Owner', 'Owner Email', 'Owner Phone', 'Building'];
-  state.itemTypes.forEach((type) => {
-    headers.push(`${type.label} - Condition`, `${type.label} - ${shortDateLabel(type)}`, `${type.label} - Notes`);
-  });
+function exportSpreadsheet(event) {
+  event.preventDefault();
+  const { contacts, notes } = event.currentTarget.elements;
+  const types = columns();
+  const headers = ['Condo', 'Building'];
+  if (contacts.checked) headers.push('Owner', 'Owner Email', 'Owner Phone');
+  for (const type of types) {
+    headers.push(type.label + ' - Condition', type.label + ' - ' + shortDateLabel(type), type.label + ' - Due');
+    if (notes.checked) headers.push(type.label + ' - Notes');
+  }
   headers.push('Last Updated');
-
   const rows = [headers];
-  visibleUnits().forEach((unit) => {
-    const row = [unit.unit_number, unit.owner_name || '', unit.owner_email || '', unit.owner_phone || '', unit.building || ''];
-    state.itemTypes.forEach((type) => {
+  for (const unit of visibleUnits()) {
+    const row = [unit.unit_number, unit.building];
+    if (contacts.checked) row.push(unit.owner_name, unit.owner_email, unit.owner_phone);
+    for (const type of types) {
       const record = materializedRecord(unit, type);
-      row.push(conditionForRecord(record).label, completionDate(record), record.notes || '');
-    });
-    row.push(latestUpdatedAt(unit) || '');
+      row.push(conditionForRecord(record).label, completionDate(record), record.due_date);
+      if (notes.checked) row.push(record.notes);
+    }
+    row.push(latestUpdatedAt(unit));
     rows.push(row);
-  });
-
+  }
+  els.exportOptions.close();
   const csv = rows.map((row) => row.map(csvEscape).join(',')).join('\n');
   const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -978,14 +1066,38 @@ function bind() {
     await supabase.auth.signOut();
     location.replace(routes.adminLogin);
   });
-  els.export.addEventListener('click', exportSpreadsheet);
+  els.export.addEventListener('click', () => {
+    els.exportOptions.querySelector('form').reset();
+    q('[data-export-summary]').textContent = els.resultCount.textContent + ' · ' +
+      columns().map((type) => type.label).join(', ');
+    els.exportOptions.showModal();
+  });
+  els.exportOptions.querySelector('form').addEventListener('submit', exportSpreadsheet);
+  q('[data-export-cancel]').addEventListener('click', () => els.exportOptions.close());
+  q('[data-more-history]').addEventListener('click', () => loadHistory(state.selectedUnitId, state.selectedEvents.length));
+  q('[data-fit-map]').addEventListener('click', fitMapToUnits);
+  desktop.addEventListener('change', renderTable);
+  window.addEventListener('resize', () => {
+    if (state.quickItem) placeQuickEditor();
+  });
 
   qa('[data-quick-filter]').forEach((button) => button.addEventListener('click', () => setQuickFilter(button.dataset.quickFilter)));
   qa('[data-view-tab]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.viewTab)));
 
+  const toggle = q('[data-toggle-filters]');
+  toggle.addEventListener('click', () => {
+    toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+  });
   els.search.addEventListener('input', renderAll);
-  els.categoryFilter.addEventListener('change', renderAll);
-  els.conditionFilter.addEventListener('change', renderAll);
+  els.categoryFilter.addEventListener('change', () => {
+    state.columnSort = null;
+    if (state.quickFilter === 'paint') state.quickFilter = 'all';
+    renderAll();
+  });
+  els.conditionFilter.addEventListener('change', () => {
+    state.quickFilter = 'all';
+    renderAll();
+  });
   els.sort.addEventListener('change', () => {
     state.columnSort = null;
     renderTable();
@@ -1002,7 +1114,7 @@ function bind() {
   const openFromClick = (event) => {
     const button = event.target.closest('[data-open-unit]');
     if (!button) return;
-    openDrawer(button.dataset.openUnit, button.dataset.focusItem || '');
+    openDrawer(button.dataset.openUnit, button.dataset.focusItem || '', button);
   };
   els.tableBody.addEventListener('click', openFromClick);
   els.mobileList.addEventListener('click', openFromClick);
@@ -1015,13 +1127,24 @@ function bind() {
   els.movePin.addEventListener('click', startMoveMode);
 
   els.addCondo.addEventListener('click', startAddMode);
-  els.mapAddCondo.addEventListener('click', startAddMode);
+
   els.cancelMapMode.addEventListener('click', () => cancelMapMode());
   els.cancelAddCard.addEventListener('click', () => cancelMapMode());
   els.addCard.addEventListener('submit', saveNewCondo);
   els.saveMapLocation.addEventListener('click', saveMovedLocation);
 
   window.addEventListener('keydown', (event) => {
+    if (els.exportOptions.open) return;
+    if (event.key === 'Tab' && els.drawer.classList.contains('is-open')) {
+      const controls = qa('[data-condo-drawer] :is(button,input,textarea,select,summary)')
+        .filter((field) => !field.disabled && field.getClientRects().length);
+      const first = controls[0];
+      const last = controls.at(-1);
+      if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    }
     if (event.key === 'Escape') {
       if (state.mapMode) cancelMapMode();
       else if (els.drawer.classList.contains('is-open')) closeDrawer();
@@ -1029,26 +1152,33 @@ function bind() {
   });
 
   window.addEventListener('beforeunload', (event) => {
-    if (!state.drawerDirty) return;
+    if (!state.drawerDirty && !state.pendingLatLng) return;
     event.preventDefault();
     event.returnValue = '';
   });
 }
 
+let refreshTimer;
+function refreshRecords() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    if (state.saving || els.drawer.classList.contains('is-open') || state.mapMode) {
+      state.refreshPending = true;
+      return;
+    }
+    state.refreshPending = false;
+    loadData().catch((error) => setMessage(error.message, 'error'));
+  }, 400);
+}
+
 function setupRealtime() {
   if (state.realtimeChannel) return;
-  let timer;
-  const refresh = () => {
-    if (state.saving || state.drawerDirty) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => loadData({ preserveDrawer: true }).catch((error) => setMessage(error.message, 'error')), 400);
-  };
   state.realtimeChannel = supabase
     .channel('admin-spreadsheet-updates')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'units' }, refresh)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'unit_items' }, refresh)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'unit_item_events' }, refresh)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'item_types' }, refresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'units' }, refreshRecords)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'unit_items' }, refreshRecords)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'unit_item_events' }, refreshRecords)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'item_types' }, refreshRecords)
     .subscribe();
 }
 
@@ -1060,11 +1190,11 @@ async function init() {
   show(els.loading, false);
   show(els.dashboard, true);
   show(els.addCondo, canEditUnits());
-  show(els.mapAddCondo, canEditUnits());
+  setView('properties');
 
   bind();
   try {
-    await loadData({ preserveDrawer: false });
+    await loadData();
     setupRealtime();
   } catch (error) {
     setMessage(error.message || 'Unable to load admin data.', 'error');

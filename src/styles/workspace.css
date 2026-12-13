@@ -553,9 +553,6 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--ink);
-  color: #fff;
-  font: 21px Georgia;
   width: 46px;
   height: 46px;
 }

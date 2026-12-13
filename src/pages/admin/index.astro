@@ -1,5 +1,5 @@
 ---
-import { routes } from '../../lib/routes.js';
+import { assetUrl, routes } from '../../lib/routes.js';
 import '../../styles/workspace.css';
 import '../../styles/board.css';
 import '../../styles/field.css';
@@ -11,7 +11,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     <div class="workspace-inner">
       <header class="workspace-header">
         <div class="workspace-brand">
-          <a href={routes.home} aria-label="Return to public site">BD</a>
+          <a href={routes.home} aria-label="Return to public site">
+            <img src={assetUrl('gulf-breeze.svg')} width="46" height="46" alt="" />
+          </a>
           <div><span class="admin-kicker">Barrier Dunes HOA</span><h1>Properties</h1></div>
         </div>
         <div class="account-actions">

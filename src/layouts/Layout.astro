@@ -2,7 +2,7 @@
 import '../styles/public.css';
 import Navigation from '../components/Navigation.astro';
 import Footer from '../components/Footer.astro';
-import { assetUrl } from '../lib/routes.js';
+import SiteIcons from '../components/SiteIcons.astro';
 
 import { pages, photoDescriptions, publicOrigin } from '../lib/seo';
 
@@ -36,7 +36,7 @@ const homeSchema = {
 			'@id': publicOrigin + '/#association',
 			name: 'Barrier Dunes Community Association',
 			url: publicOrigin + '/',
-			logo: publicOrigin + '/favicon.svg',
+			logo: publicOrigin + '/gulf-breeze.svg',
 		},
 	],
 };
@@ -47,7 +47,7 @@ const homeSchema = {
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href={assetUrl('favicon.svg')} />
+		<SiteIcons />
 		<meta name="generator" content={Astro.generator} />
 		<title>{seo?.title ?? 'Page not found | Barrier Dunes'}</title>
 		{seo ? (

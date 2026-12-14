@@ -1,0 +1,45 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { routes } from '../../lib/routes.js';
+import '../../styles/workspace.css';
+---
+<AdminLayout title="Board Members">
+  <section class="mx-auto max-w-5xl px-4 py-8 sm:px-8">
+    <a class="text-sm underline underline-offset-4" href={routes.admin}>← Properties</a>
+    <h1 class="my-6 font-serif text-4xl">Board Members</h1>
+    <p id="notice" role="status" class="mb-4 text-sm font-semibold">Checking permissions…</p>
+    <div id="panel" hidden>
+      <form id="invite" class="rounded-xl border bg-white p-5">
+        <h2 class="admin-kicker">Invite a member</h2>
+        <fieldset disabled class="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_10rem_auto]">
+          <label><span class="admin-label">Full name</span><input class="admin-input" name="full_name" maxlength="100" required /></label>
+          <label><span class="admin-label">Email</span><input class="admin-input" name="email" type="email" required /></label>
+          <label><span class="admin-label">Role</span><select name="role" class="admin-input">
+            <option value="viewer">Viewer</option><option value="editor">Editor</option>
+            <option value="admin">Admin</option><option value="president">President</option>
+          </select></label>
+          <button class="admin-button-primary">Send invite</button>
+        </fieldset>
+        <p class="mt-4 text-sm leading-relaxed">Viewers can read records. Editors can update them. Admins can also manage properties and categories. Presidents control board access.</p>
+        <p class="mt-2 text-sm" id="service" role="status"></p>
+      </form>
+      <h2 class="mb-3 mt-8 font-serif text-2xl" id="count">Members</h2>
+      <div class="space-y-3" id="roster"></div>
+      <template id="member">
+        <article class="flex flex-wrap items-center gap-4 rounded-xl border bg-white p-5 text-sm">
+          <div class="min-w-0 flex-auto break-words">
+            <h3 class="text-base font-semibold"></h3>
+            <p data-email></p>
+            <p class="mt-2 text-xs" data-last></p>
+          </div>
+          <strong class="rounded-full bg-beach-sky/40 px-3 py-1 text-xs"></strong>
+          <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+            <button class="admin-text-button" data-reset>Send reset</button>
+            <button class="admin-button-secondary" data-toggle></button>
+          </div>
+        </article>
+      </template>
+    </div>
+  </section>
+</AdminLayout>
+<script>import '../../scripts/members.js';</script>

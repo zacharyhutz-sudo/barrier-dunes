@@ -1682,6 +1682,7 @@ async function init() {
 
   els.profileName.textContent = state.profile.full_name || state.profile.email || state.user.email || 'Board member';
   els.profileRole.textContent = state.profile.role;
+  if (state.profile.role === "president") q("[data-members]").style.removeProperty("display");
   show(els.loading, false);
   show(els.dashboard, true);
   show(els.addCondo, canEditUnits());
@@ -1697,3 +1698,4 @@ async function init() {
 }
 
 init();
+

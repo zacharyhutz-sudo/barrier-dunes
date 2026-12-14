@@ -16,8 +16,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           </a>
           <div><span class="admin-kicker">Barrier Dunes HOA</span><h1>Properties</h1></div>
         </div>
-        <div class="account-actions">
+        <div class="account-actions flex-wrap">
           <div class="profile"><strong data-profile-name></strong><span data-profile-role></span></div>
+          <a data-members style="display:none" class="admin-button-secondary" href={routes.admin + "members/"}>Board Members</a>
           <button data-export disabled type="button" class="admin-button-secondary">Export CSV</button>
           <button data-sign-out type="button" class="admin-text-button">Sign out</button>
         </div>
@@ -333,3 +334,4 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 <script is:inline src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>import '../../scripts/adminDashboard.js';</script>
+

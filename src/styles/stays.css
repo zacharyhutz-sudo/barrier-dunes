@@ -432,6 +432,13 @@
   grid-row: span 2;
   aspect-ratio: auto;
 }
+.property-photos.property-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.property-photos.property-grid a:first-child {
+  grid-area: auto;
+  aspect-ratio: 4/3;
+}
 .property-photos img {
   position: absolute;
   inset: 0;
@@ -573,7 +580,8 @@
   .map-layout {
     gap: 0;
   }
-  .property-photos {
+  .property-photos,
+  .property-photos.property-grid {
     grid-template-columns: 1fr 1fr;
     gap: 5px;
   }

@@ -31,6 +31,23 @@ export const rentals = [
     name: 'Dune Reel Good',
     address: '135 Sand Pine Drive',
     image: 'dune-reel-good',
+    photos: [
+      {
+        file: 'kitchen-wide',
+        label: 'Kitchen',
+        alt: 'White cabinets, a double sink and stainless steel appliances beside the dining table',
+      },
+      {
+        file: 'kitchen-counter',
+        label: 'Kitchen counter',
+        alt: 'Coffee maker and double sink beneath a lit tile backsplash',
+      },
+      {
+        file: 'window-seat',
+        label: 'Window seat',
+        alt: 'Striped window seat overlooking the palms beside the kitchen',
+      },
+    ],
     alt: 'View toward the Gulf between two rows of townhomes',
     link: 'https://www.thecapeescape.com/cape-san-blas-vacation-rentals/dune-reel-good/',
     coordinates: [29.74788, -85.39801],

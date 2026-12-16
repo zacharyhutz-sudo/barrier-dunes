@@ -11,9 +11,9 @@ export function getStaticPaths() {
 const { r } = Astro.props;
 const pics = [
   ['images/optimized/' + r.image + '-1000.webp', r.alt, r.name],
-  ...(r.photos ?? []).map(({ file, alt, label }) => {
+  ...(r.photos ?? []).map(({ file, alt, label, width = 1536 }) => {
     const path = 'images/optimized/' + r.image + '-' + file;
-    return [path + '.webp', alt, label, path + '-600.webp'];
+    return [path + '.webp', alt, label, path + '-600.webp', width];
   }),
   ['images/pool-beach-view.jpg', 'Gulf-front pool at Barrier Dunes', 'Community pool'],
   ['images/gallery/home/boardwalk.webp', 'Beach access over the dunes', 'Community beach access'],
@@ -32,11 +32,11 @@ const pics = [
     <h1>{r.name}</h1>
     <p class="property-address">{r.address ? r.address + ' · ' : ''}Barrier Dunes, Cape San Blas, FL</p>
     <div class:list={['property-photos', { 'property-grid': pics.length > 3 }]} data-image={r.image}>
-      {pics.map(([src, alt, label, thumbnail], i) => (
+      {pics.map(([src, alt, label, thumbnail, width], i) => (
         <a href={assetUrl(src)} data-photo={label}>
           <img
             src={assetUrl(thumbnail || src)}
-            srcset={thumbnail ? assetUrl(thumbnail) + ' 600w, ' + assetUrl(src) + ' 1536w' : undefined}
+            srcset={thumbnail ? assetUrl(thumbnail) + ' 600w, ' + assetUrl(src) + ' ' + width + 'w' : undefined}
             sizes={thumbnail ? '(max-width: 759px) 48vw, (max-width: 1200px) 32vw, 400px' : undefined}
             alt={alt}
             fetchpriority={i === 0 ? 'high' : 'auto'}

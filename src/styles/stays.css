@@ -590,6 +590,9 @@
     grid-row: auto;
     aspect-ratio: 4/3;
   }
+  .property-grid a:first-child:nth-last-child(odd) {
+    grid-column: span 2;
+  }
   .property-photos span {
     font-size: 11px;
     padding: 18px 7px 7px;

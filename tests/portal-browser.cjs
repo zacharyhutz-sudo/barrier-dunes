@@ -19,6 +19,10 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  startPortal({auth:{getSession:async()=>({data:{session:{user:{id:'user'}}}}),signOut:async()=>({}),onAuthStateChange:()=>{}},
  rpc:async(name,args)=>{
  if(name==='bd_archive_enabled')return {data:board};
+ if(name==='bd_archive' && args.record_id){
+   if(args.section==='announcements')return {data:{rows:['Feb 2','Test','Notice excerpt',false]}};
+   if(args.section==='discussions')return {data:{rows:['Mar 3',1,[['Sample','Feb 1','<b>Forum post</b>']]]}};
+ }
  if(name==='bd_archive')return args.record_id?{data:{rows:[['Title','Example details']]}}:{data:{total:1,labels:['Open'],items:[{source_id:1,label:'Open',title:'Example record'}]}};
  if(name==='bd_workspace')return {data:state};
  const {op,p}=args;window.calls.push(op);
@@ -34,11 +38,20 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await click('Requests');assert.equal(await p.locator('img').count(),0);
  if(board){
  await click('Archive');await p.locator('summary').click();await p.getByText(/Example details/).waitFor();await fit();
+ await p.selectOption('#archive-section','announcements');
+ await p.locator('summary').click();
+ await p.getByText('Preview only',{exact:true}).waitFor();
+ assert.equal(await p.locator('details a').getAttribute('href'),'https://app.condocontrol.com/announcement/detail/1');
+ await p.selectOption('#archive-section','discussions');
+ await p.locator('summary').click();
+ await p.getByText('<b>Forum post</b>',{exact:true}).waitFor();
+ await fit();
  await click('Requests');
  await click('Resolved');await p.getByText('Resolved',{exact:true}).waitFor();
  await click('Unit review');await p.locator('#find-unit').fill('ZZ');await p.getByText('No matching units').waitFor();
  await click('Announcements');await click('New draft');
  }else{
+ assert.equal(await p.getByText('Archive',{exact:true}).count(),0);
  assert.equal(await p.getByText('Unit review').count(),0);await click('New request');
  }
  await p.locator('input[name=title]').fill('Fixture');

@@ -40,3 +40,7 @@
 #archive-view details p{margin:10px 0;white-space:pre-wrap}
 #archive-view button:disabled{opacity:.45;cursor:default}
 @media(max-width:850px){#archive-view form{grid-template-columns:1fr 1fr}#archive-view label:last-of-type{grid-column:1/-1}}
+
+#archive-view .archived-message{border-top:1px solid var(--border);margin-top:18px;padding-top:18px}
+#archive-view .archived-message div{font-size:13px;color:var(--muted)}
+#archive-view details p{max-width:76ch;line-height:1.7}

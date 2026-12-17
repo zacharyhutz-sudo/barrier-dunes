@@ -1,5 +1,7 @@
 const sections = {
   service: 'Service history',
+  announcements: 'Announcements',
+  discussions: 'Homeowner forum',
   files: 'File inventory',
   contacts: 'Unit contacts',
   directory: 'Directory export',
@@ -22,6 +24,8 @@ export function archiveView(client, root, escape) {
   const results = root.querySelector('#archive-results');
   const hint = root.querySelector('#archive-hint');
   const hints = {
+    announcements:'Filter by posting year. Previews link to the original notice.',
+    discussions:'Filter by year of the last post. Open a thread to see its archived messages.',
     service:'Historical service requests. Use the status filter to find open work.',
     files:'File names and upload details. Open originals in Condo Control.',
     contacts:'People listed for each unit. A person can appear under several units.',
@@ -32,7 +36,27 @@ export function archiveView(client, root, escape) {
     new Option(label,key));
   select.replaceChildren(...sectionOptions);
 
-  function formatRecord(rows) {
+  function formatRecord(rows, id) {
+    const notice = select.value === 'announcements';
+    if (notice || select.value === 'discussions') {
+      const path = notice ? 'announcement/detail' : 'spa/forum/view-topic';
+      const source = 'https://app.condocontrol.com/' + path + '/' + Number(id);
+      const link = '<a target="_blank" rel="noopener noreferrer" href="' + source + '">Open in Condo Control ↗</a>';
+      if (notice) {
+        const [date, author, body, complete] = rows;
+        const metadata = [date, author].filter(Boolean).map(escape).join(' · ');
+        return '<p>' + metadata + '</p>' +
+          (complete ? '' : '<strong>Preview only</strong>') +
+          '<p>' + escape(body) + '</p>' + link;
+      }
+      const [last, total, posts] = rows;
+      const count = posts.length === 0 ? 'Index only' : posts.length + ' of ' + total + ' messages archived';
+      const messages = posts.map(([author, posted, body]) =>
+        '<section class="archived-message"><strong>' + escape(author) + '</strong>' +
+        '<div>' + escape(posted) + '</div><p>' + escape(body) + '</p></section>'
+      ).join('');
+      return '<p>Last post · ' + escape(last) + '</p><strong>' + count + '</strong>' + messages + link;
+    }
     if (select.value === 'service') {
       return rows.map(row => {
         const cells = row.filter(cell => cell && String(cell).trim());
@@ -48,6 +72,9 @@ export function archiveView(client, root, escape) {
     const request = ++version;
     const section = select.value;
     hint.textContent = hints[section];
+    const history = section === 'announcements' || section === 'discussions';
+    root.querySelector('#filter-label').textContent = history ? 'Year' : 'Filter';
+    root.querySelector('#query-label').textContent = history ? 'Search titles and archived text' : 'Find by name, title, unit or number';
     if (resetFilter) {
       filter.replaceChildren(new Option('All',''));
       search.value = '';
@@ -70,7 +97,7 @@ export function archiveView(client, root, escape) {
       const first = page*25+1;
       const last = page*25+items.length;
       const rows = items.map((row,index) => {
-        const info = [row.unit_code,row.label].filter(Boolean).map(escape).join(' · ');
+        const info = [row.unit_code,row.label,row.coverage].filter(Boolean).map(escape).join(' · ');
         return `<details><summary><span>${escape(row.title || 'Untitled')}</span>
           <small>#${row.source_id} · ${info}</small></summary><div data-index="${index}"></div></details>`;
       });
@@ -104,7 +131,7 @@ export function archiveView(client, root, escape) {
       const {data,error}=await client.rpc('bd_archive',{section:select.value,record_id:record.source_id});
       if (!box.isConnected) return;
       if (error || !data) throw error;
-      box.innerHTML=formatRecord(data.rows);
+      box.innerHTML=formatRecord(data.rows,record.source_id);
       box.dataset.loaded='yes';
     } catch {
       box.textContent='Close and reopen this record to retry.';
@@ -117,8 +144,8 @@ export const archiveMarkup = `<section id="archive-view">
   <h1>Condo Control archive</h1>
   <form>
     <label>Records<select id="archive-section"></select></label>
-    <label>Filter<select id="archive-filter"></select></label>
-    <label>Find by name, title, unit or number<input id="archive-query" type="search" maxlength="150"></label>
+    <label><span id="filter-label">Filter</span><select id="archive-filter"></select></label>
+    <label><span id="query-label">Find by name, title, unit or number</span><input id="archive-query" type="search" maxlength="150"></label>
     <button class="primary">Search</button>
   </form>
   <p id="archive-hint"></p>

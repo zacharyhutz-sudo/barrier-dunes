@@ -2,7 +2,7 @@
 import SiteIcons from '../components/SiteIcons.astro';
 import { assetUrl, routes } from '../lib/routes.js';
 
-const { workspace = false, title = 'HOA Admin' } = Astro.props;
+const { workspace = false, title = 'HOA Admin', portalApp = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -10,6 +10,10 @@ const { workspace = false, title = 'HOA Admin' } = Astro.props;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <SiteIcons />
+    {portalApp && <>
+      <link rel="manifest" href={assetUrl('portal/manifest.webmanifest')} />
+      <meta name="theme-color" content="#173f49" />
+    </>}
     <meta name="generator" content={Astro.generator} />
     <meta name="robots" content="noindex, nofollow" />
     <title>{title} | Barrier Dunes</title>
@@ -30,3 +34,4 @@ const { workspace = false, title = 'HOA Admin' } = Astro.props;
     <main><slot /></main>
   </body>
 </html>
+

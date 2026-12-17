@@ -8,19 +8,65 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const p=await browser.newPage({viewport:{width,height:850}});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(2500);
+ await p.route('https://portal.example.invalid/',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Portal fixture</title>'}));
+ await p.goto('https://portal.example.invalid/');
  await p.setContent('<meta name="viewport" content="width=device-width"><section id="hoa" data-admin="/admin/"><div id="portal-content"></div><p id="portal-message"></p></section>');
  await p.addStyleTag({path:'src/styles/portal.css'});
  const archive=fs.readFileSync('src/scripts/hoaArchive.js','utf8').replaceAll('export ','');
  const properties=fs.readFileSync('src/scripts/properties.js','utf8').replaceAll('export ','');
  const communications=fs.readFileSync('src/scripts/communications.js','utf8').replaceAll('export ','');
+ const workflows=fs.readFileSync('src/scripts/workflows.js','utf8').replaceAll('export ','');
+ const community=fs.readFileSync('src/scripts/community.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const portal=fs.readFileSync('src/scripts/portal.js','utf8').replace(/^import .*;/gm,'').replace('export function','function');
- await p.addScriptTag({content:properties+'\n'+archive+'\n'+communications+'\n'+portal});
+ await p.addScriptTag({content:properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
  await p.evaluate(board=>{
- const state={board,units:board?[]:['PS111'],review:board?[{code:'PS111',owner_rows:1,manager_rows:0,voting_labels:2}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'PS111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
+ const state={board,units:board?[]:['PS111'],review:board?[{code:'PS111',owner_rows:1,manager_rows:0,voting_labels:1}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'PS111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
  const updates={notices:[],groups:{board:{contacts:2},'unit:PS111':{contacts:1,units:1}},feed:[{item_type:'request',item_id:'r',stamp:new Date().toISOString(),unread:true,title:'Drain',body:'Open'}]};
+ const discussion={president:board,topics:[],polls:[],proxies:[]};
+ const details={updates:[],files:[]};
  window.calls=[];
+ window.savedFiles=[];
+ 
  startPortal({auth:{getSession:async()=>({data:{session:{user:{id:'user'}}}}),signOut:async()=>({}),onAuthStateChange:()=>{}},
+ storage:{from:bucket=>({upload:async(key,file)=>{
+   window.savedFiles.push({bucket,key,name:file.name});return {error:null};
+ }})},
  rpc:async(name,args)=>{
+ if(name==='bd_community')return {data:discussion};
+ if(name==='bd_topic')return {data:[]};
+ if(name==='bd_launch_review')return {data:{units:199,owner_accounts:0,library_files:1,request_files:1,unassigned_files:0,voting_review:1,archive:{files:2312}}};
+ if(name==='bd_community_work'){
+   const {op,p}=args;
+   if(op==='topic')discussion.topics.push({...p,id:'discussion',status:'Open',replies:0,updated_at:new Date().toISOString()});
+   if(op==='topic_status')discussion.topics[0].status=p.status;
+   if(op==='poll')discussion.polls.push({...p,id:'survey',state:'Draft',counts:[0,0],created_at:new Date().toISOString()});
+   if(op==='poll_state')discussion.polls[0].state=p.state;
+   if(op==='answer'){discussion.polls[0].selection=Number(p.choice);discussion.polls[0].counts[Number(p.choice)-1]=1}
+   if(op==='proxy')discussion.proxies.push({...p,id:'px',checked_at:new Date().toISOString()});
+   return {data:'ok'};
+ }
+ if(name==='bd_resource_save'){
+   const {p}=args;
+   const row={...p,id:p.id||p.kind,starts_at:p.when?new Date(p.when).toISOString():null,created_at:new Date().toISOString(),archived:p.archived==='true'};
+   state.entries=state.entries.filter(e=>e.id!==row.id).concat(row);
+   return {data:row.id};
+ }
+ if(name==='bd_request_detail')return {data:details};
+ if(name==='bd_request_work'){
+   const {op,p}=args;
+   if(op==='create'){
+     window.calls.push('request');
+     state.requests.push({...p,id:'n',status:'Open',created_at:new Date().toISOString()});
+     return {data:'n'};
+   }
+   if(op==='manage'){
+     window.calls.push('status');
+     state.requests[0].status=p.status;
+   }
+   if(op==='attach')details.files.push({object_key:p.key,filename:p.filename});
+   return {data:p.id};
+ }
+ 
  if(name==='bd_communications')return {data:updates};
  if(name==='bd_read_updates'){assertRead(args.items);updates.feed[0].unread=false;return {error:null}}
  function assertRead(items){if(items.length!==1||items[0].item_id!=='r')throw Error('Incorrect receipt')}
@@ -53,7 +99,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await p.locator('.hero').waitFor();await fit();
  await click('Requests');assert.equal(await p.locator('img').count(),0);
  if(board){
- await click('Properties');
+ await click('Board tools');await click('Properties');
  await p.locator('#property-search').fill('sample');
  assert.equal(await p.locator('.property-row').count(),1);
  await click('Street map');
@@ -74,7 +120,28 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await p.getByText('<b>Forum post</b>',{exact:true}).waitFor();
  await fit();
  await click('Requests');
- await click('Resolved');await p.getByText('Resolved',{exact:true}).waitFor();
+ await click('Open request');await p.getByText('Manage request',{exact:true}).click();
+ await p.selectOption('[name=status]','Resolved');await click('Save request');
+ await p.locator('#workflows .tag').getByText('Resolved').waitFor();
+ await click('Calendar');await click('New event');
+ await p.fill('input[name=title]','Fixture meeting');await p.fill('[name=when]','2031-07-03T14:30');await click('Save event');
+ await p.getByRole('heading',{name:'Fixture meeting'}).waitFor();await fit();
+ await click('Library');await click('Upload PDF');
+ await p.fill('[name=title]','Fixture minutes');await p.selectOption('[name=category]','Meeting minutes');
+ await p.locator('[name=file]').setInputFiles({name:'minutes.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});
+ await click('Save document');await p.getByRole('heading',{name:'Fixture minutes'}).waitFor();
+ await p.selectOption('#document-category','Forms');await p.getByText('No matching documents.').waitFor();
+ await click('Discussions');await click('New discussion');
+ await p.fill('[name=title]','Fixture thread');await p.fill('[name=body]','Discussion details');await click('Start discussion');
+ await click('Open discussion');await p.getByText('Moderate discussion').click();await click('Lock replies');
+ await p.getByText('Locked',{exact:true}).waitFor();
+ await click('Surveys');await click('New survey');await p.fill('[name=title]','Fixture survey');await p.fill('[name=choices]','A\nB');
+ await click('Save survey draft');await click('Open to board');await p.selectOption('[name=choice]','2');await click('Save response');
+ await p.getByText('B — 1',{exact:true}).waitFor();
+ await click('Proxy register');await click('Record proxy');
+ await p.selectOption('[name=unit]','PS111');await p.fill('[name=holder]','Fixture holder');await p.fill('[name=reference]','Fixture form');
+ await p.locator('input[type=checkbox]').check();await click('Record proxy');await p.getByRole('heading',{name:'Fixture holder'}).waitFor();
+ await click('Launch review');await p.getByText('2312',{exact:true}).waitFor();await fit();
  await click('Unit review');await p.locator('#find-unit').fill('ZZ');await p.getByText('No matching units').waitFor();
  await click('Announcements');await click('New draft');
  }else{
@@ -91,7 +158,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  }
  await p.locator('input[name=title]').fill('Fixture');
  await p.locator('textarea').fill('Sample');
- await click(board?'Save draft':'Submit request');await p.getByText('Fixture',{exact:true}).waitFor();await fit();
+ await click(board?'Save draft':'Submit request');await p.getByRole('heading',{name:'Fixture',exact:true}).waitFor();await fit();
+ if(!board){
+   await p.locator('[name=file]').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});
+   await click('Attach file');await p.getByRole('button',{name:'fixture.pdf'}).waitFor();
+   assert.equal(await p.getByRole('button',{name:'Board tools'}).count(),0);
+ }
+
  assert.deepEqual(await p.evaluate(()=>window.calls),board?['status','draft']:['request']);
  if(board){
    await click('Edit');await p.selectOption('[name=audience]','unit');

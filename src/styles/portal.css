@@ -89,3 +89,21 @@
   #hoa #portal-content>.line:first-child>div{display:flex;justify-content:space-between;width:100%;gap:2px}
   #hoa #portal-content>.line:first-child button{padding-inline:10px}
 }
+
+#hoa nav[hidden]{display:none}
+#hoa #board-tools{background:#eef5f1;border:1px solid var(--border);border-radius:14px;padding:4px 8px;margin:-8px 0 22px;flex-wrap:wrap}
+#hoa button[data-do=tools][aria-expanded=true]{background:var(--foam)}
+#hoa :is(#workflows,#community-workspace) article p{max-width:76ch}
+#hoa #workflows .property-tools{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+#hoa :is(input[type=file],input[type=datetime-local]){min-width:0;max-width:100%}
+#hoa .workflow-details{background:#fff;border:1px solid var(--border);border-radius:14px;padding:0 16px;margin:15px 0}
+#hoa .workflow-details summary{cursor:pointer;min-height:44px;padding:11px 0;font-weight:600}
+#hoa .workflow-details form{padding:0;border:0}
+#hoa .check-row{display:flex;align-items:center;gap:10px}
+#hoa .check-row input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)}
+#hoa .audit-counts{display:grid;grid-template-columns:1fr auto;margin:0;gap:0 20px}
+#hoa .audit-counts :is(dt,dd){padding:9px 0;border-top:1px solid var(--border);margin:0}
+#hoa .audit-counts dd{font-variant-numeric:tabular-nums;text-align:right}
+@media(max-width:680px){
+  #hoa nav[aria-label=Portal]{margin-right:0;flex-wrap:wrap;overflow:visible}
+}

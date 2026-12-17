@@ -1,0 +1,257 @@
+const documentCategories = ['General','Governing documents','Meeting minutes','Forms','Financial reports'];
+const requestKinds = ['Maintenance','Architectural'];
+const requestStatuses = ['Open','In progress','Resolved'];
+const fileExtensions = {'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+const maxFileSize = 20 * 1024 * 1024;
+
+export function panelControls(root,client,esc,refresh,message) {
+  let busy=false;
+  const button=(action,label,value='',style='') =>
+    `<button type="button" class="${style}" data-panel="${action}" data-value="${esc(value)}">${esc(label)}</button>`;
+  const options=(list,selected)=>list.map(value=>
+    `<option ${value===selected?'selected':''}>${esc(value)}</option>`).join('');
+  async function rpc(name,args){
+    const {data,error}=await client.rpc(name,args);
+    if(error)throw new Error(error.code==='P0001'?error.message:
+      error.code==='23505'?'An active record already exists.':'The portal could not save or load this record.');
+    return data;
+  }
+  async function run(action) {
+    if(busy)return;
+    busy=true;
+    root.inert=true;
+    message('');
+    try{await action()}
+    catch(error){if(root.isConnected)message(error.message||'Try again.')}
+    finally{busy=false;root.inert=false}
+  }
+  async function save(name,args,success){
+    const result=await rpc(name,args);
+    if(root.isConnected){await refresh();message(success)}
+    return result;
+  }
+  async function upload(bucket,key,file){
+    const {error}=await client.storage.from(bucket).upload(key,file);
+    if(error)throw new Error('The file could not be uploaded. Choose a supported file up to 20 MB and try again.');
+  }
+  async function download(bucket,key,name){
+    const {data,error}=await client.storage.from(bucket).download(key);
+    if(error)throw new Error('File unavailable.');
+    if(!root.isConnected)return;
+    const url=URL.createObjectURL(data);
+    const link=document.createElement('a');
+    link.href=url;link.download=name;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  return {button,options,rpc,run,save,upload,download};
+}
+
+export function workflowsPanel(root,client,state,esc,page,refresh,message,selection,remember) {
+  const {button,options,rpc,run,save,upload,download}=panelControls(root,client,esc,refresh,message);
+  const dateTime=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short'});
+  const documents=page==='Library';
+  const requestsPage=page==='Requests';
+  const entries=state.entries.filter(entry=>entry.kind===(documents?'document':'event'));
+  const allowedUnits=state.board?(state.review||[]).map(unit=>unit.code):state.units;
+  let active=null, requestFiles=[], pendingFile=null;
+  const heading=(title,actions='')=>`<div class="line"><h1>${title}</h1><div>${actions}</div></div>`;
+  const nextRequest=(id,notice)=>{remember(id);return refresh().then(()=>message(notice))};
+  const writeRequest=(op,p)=>rpc('bd_request_work',{op,p});
+
+  function resources() {
+    active=null;
+    pendingFile=null;
+    const visible=state.board?entries:entries.filter(entry=>!entry.archived);
+    root.innerHTML=heading(page,state.board?button('resource-new',documents?'Upload PDF':'New event','','primary'):'')+
+      `<div class="property-tools"><label>Search<input id="workflow-search" type="search"></label>
+      ${documents?`<label>Category<select id="document-category">${options(['All categories',...documentCategories])}</select></label>`:''}
+      ${state.board?'<label>Show<select id="resource-view"><option>Current</option><option>Archived</option></select></label>':''}</div>
+      <div id="workflow-list"></div>`;
+    const paint=()=>{
+      const query=root.querySelector('#workflow-search').value.trim().toLowerCase();
+      const category=root.querySelector('#document-category')?.value||'All categories';
+      const archived=root.querySelector('#resource-view')?.value==='Archived';
+      const list=visible.filter(e=>Boolean(e.archived)===archived &&
+        (category==='All categories'||(e.category||'General')===category) &&
+        (e.title+' '+e.body).toLowerCase().includes(query));
+      if(!documents)list.sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
+      root.querySelector('#workflow-list').innerHTML=list.map(e=>`<article>
+        <div class="line"><small>${documents?esc(e.category||'General'):dateTime.format(new Date(e.starts_at))+' ET'}</small>
+        ${state.board?`<span class="tag">${esc(e.audience==='owners'?'Owners':e.audience==='draft'?'Draft':'Board only')}</span>`:''}</div>
+        <h3>${esc(e.title)}</h3><p>${esc(e.body)}</p>
+        ${documents?button('pdf','Download PDF',e.id):''}
+        ${state.board&&e.audience!=='owners'?button('resource-edit','Edit',e.id):''}
+        </article>`).join('')||`<p class="quiet">${documents?'No matching documents.':'No matching events.'}</p>`;
+    };
+    root.oninput=paint;
+    paint();
+  }
+
+  function resourceForm(item) {
+    root.oninput=null;
+    active=item;
+    pendingFile=null;
+    let when='';
+    if(item.starts_at){
+      const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',dateStyle:'short',timeStyle:'short'}).format(new Date(item.starts_at));
+      when=parts.replace(' ','T');
+    }
+    root.innerHTML=heading(item.id?'Edit '+(documents?'document':'event'):documents?'Upload a document':'New event',
+      button('back','Back'))+
+      `<form data-workflow="resource">
+        <label>Title<input name="title" required maxlength="120" value="${esc(item.title)}"></label>
+        ${documents
+          ? `<label>Category<select name="category">${options(documentCategories,item.category)}</select></label>
+             ${item.id?'':'<label>PDF · up to 20 MB<input name="file" type="file" accept="application/pdf" required></label>'}`
+          : `<label>Start time · Eastern<input name="when" required type="datetime-local" value="${esc(when)}"></label>`}
+        <label>${documents?'Description':'Event details and location'}<textarea name="body" rows="5" maxlength="6000">${esc(item.body)}</textarea></label>
+        <label>Visibility<select name="audience"><option value="draft">Draft</option><option value="board" ${item.audience==='board'?'selected':''}>Board only</option></select></label>
+        ${item.id?`<label>Listing<select name="archived"><option value="false">Current</option><option value="true" ${item.archived?'selected':''}>Archived</option></select></label>`:''}
+        <button class="primary">Save ${documents?'document':'event'}</button>
+      </form>`;
+  }
+
+  function requests() {
+    remember('');
+    active=null;
+    root.innerHTML=heading('Requests',allowedUnits.length?button('request-new','New request','','primary'):'')+
+      `<div class="property-tools"><label>Search<input type="search" id="workflow-search" placeholder="Unit or title"></label>
+      <label>Type<select id="request-kind">${options(['All types',...requestKinds])}</select></label>
+      <label>Status<select id="request-status">${options(['All statuses',...requestStatuses])}</select></label></div>
+      <div id="workflow-list"></div>`;
+    const paint=()=>{
+      const query=root.querySelector('#workflow-search').value.trim().toLowerCase();
+      const kind=root.querySelector('#request-kind').value;
+      const status=root.querySelector('#request-status').value;
+      root.querySelector('#workflow-list').innerHTML=state.requests.filter(r=>
+        (kind==='All types'||kind===(r.kind||'Maintenance')) &&
+        (status==='All statuses'||status===r.status) &&
+        (r.title+' '+r.unit).toLowerCase().includes(query)
+      ).map(r=>`<article><div class="line"><small>${esc(r.unit)} · ${esc(r.kind||'Maintenance')}</small>
+        <span class="tag ${r.priority==='Urgent'?'flag':''}">${esc(r.status)}${r.priority==='Urgent'?' · Urgent':''}</span></div>
+        <h3>${esc(r.title)}</h3>${button('request-open','Open request',r.id)}</article>`).join('')||
+        '<p class="quiet">No matching requests.</p>';
+    };
+    root.oninput=paint;
+    paint();
+  }
+
+  function createRequest(unit='') {
+    root.oninput=null;
+    root.innerHTML=heading('New request',button('back','Cancel'))+`<form data-workflow="request">
+      <label>Unit<select name="unit" required>${options(allowedUnits,unit)}</select></label>
+      <label>Type<select name="kind">${options(requestKinds)}</select></label>
+      <label>Title<input name="title" maxlength="120" required></label>
+      <label>Details<textarea name="body" maxlength="4000" required rows="5"></textarea></label>
+      <button class="primary">Submit request</button>
+    </form>`;
+  }
+
+  async function openRequest(id) {
+    const item=state.requests.find(r=>r.id===id);
+    if(!item){requests();return}
+    pendingFile=null;
+    const detail=await rpc('bd_request_detail',{ticket:id});
+    if(!root.isConnected)return;
+    active=item;
+    requestFiles=detail.files;
+    remember(id);
+    root.oninput=null;
+    root.innerHTML=heading(esc(item.title),button('back','All requests'))+
+      `<article><div class="line"><small>${esc(item.unit)} · ${esc(item.kind||'Maintenance')}</small><span class="tag">${esc(item.status)}</span></div>
+        <p>${esc(item.body)}</p>${item.decision?`<p><strong>Decision</strong> ${esc(item.decision)}</p>`:''}
+        ${item.due_on?`<p><strong>Target date</strong> ${esc(item.due_on)}</p>`:''}
+        ${item.assigned_to?`<p><strong>Assigned to</strong> ${esc(item.assigned_to)}</p>`:''}
+      </article>
+      ${state.board?`<details class="workflow-details"><summary>Manage request</summary>
+        <form data-workflow="manage">
+          <div class="property-tools"><label>Status<select name="status">${options(requestStatuses,item.status)}</select></label>
+          <label>Priority<select name="priority">${options(['Normal','Urgent'],item.priority)}</select></label></div>
+          <div class="property-tools"><label>Assigned to<input name="assigned_to" maxlength="100" value="${esc(item.assigned_to)}"></label>
+          <label>Target date<input type="date" name="due_on" value="${esc(item.due_on)}"></label></div>
+          ${item.kind==='Architectural'?`<label>Decision<select name="decision"><option value="">Pending</option>${options(['Approved','Changes requested','Declined'],item.decision)}</select></label>`:''}
+          <label>Update for requester<textarea name="body" maxlength="4000" rows="3"></textarea></label>
+          <button class="primary">Save request</button>
+        </form></details>`:''}
+      <section><h2>Files</h2>${requestFiles.map(f=>button('request-file',f.filename,f.object_key)).join('')||'<p class="quiet">No files attached.</p>'}
+        <form data-workflow="attach"><label>Photo or PDF · up to 20 MB<input name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></label>
+        <button>Attach file</button></form></section>
+      <section><h2>Updates</h2>
+        ${detail.updates.map(update=>`<article><small>${update.board?'Board':'Requester'} · ${dateTime.format(new Date(update.created_at))} ET</small><p>${esc(update.body)}</p></article>`).join('')}
+        <form data-workflow="comment"><label>Add an update<textarea name="body" maxlength="4000" required rows="3"></textarea></label><button>Post update</button></form>
+      </section>`;
+  }
+
+  function checkFile(file,onlyPdf=false){
+    const ext=fileExtensions[file.type];
+    if(!ext||(onlyPdf&&ext!=='pdf')||!file.size||file.size>maxFileSize)
+      throw new Error(onlyPdf?'Choose a PDF up to 20 MB.':'Choose a PDF, JPEG, PNG or WebP up to 20 MB.');
+    return ext;
+  }
+
+  root.addEventListener('click',event=>{
+    const control=event.target.closest('[data-panel]');
+    if(!control)return;
+    const {panel:action,value}=control.dataset;
+    run(async()=>{
+      if(action==='back')return requestsPage?requests():resources();
+      if(action==='resource-new')return resourceForm({});
+      if(action==='resource-edit')return resourceForm(entries.find(e=>e.id===value));
+      if(action==='pdf'){
+        const item=entries.find(e=>e.id===value);
+        return download('bd-hoa-private',item.object_key,item.title+'.pdf');
+      }
+      if(action==='request-new')return createRequest();
+      if(action==='request-open')return openRequest(value);
+      if(action==='request-file')return download('bd-request-files',value,requestFiles.find(f=>f.object_key===value).filename);
+    });
+  });
+  root.addEventListener('input',event=>{if(event.target.type==='file')pendingFile=null});
+  root.addEventListener('submit',event=>{
+    event.preventDefault();
+    const operation=event.target.dataset.workflow;
+    const p=Object.fromEntries(new FormData(event.target));
+    run(async()=>{
+      if(operation==='resource'){
+        if(!p.title.trim())throw new Error('Enter a title.');
+        if(p.file){
+          checkFile(p.file,true);
+          if(!pendingFile){
+            const key=crypto.randomUUID()+'.pdf';
+            await upload('bd-hoa-private',key,p.file);
+            pendingFile=key;
+          }
+          p.object_key=pendingFile;
+          delete p.file;
+        }
+        Object.assign(p,{id:active.id,revision:active.revision,kind:documents?'document':'event'});
+        return save('bd_resource_save',{p},documents?'Document saved.':'Event saved.');
+      }
+      if(operation==='request'){
+        const id=await writeRequest('create',p);
+        if(root.isConnected)await nextRequest(id,'Request submitted. You can attach files below.');
+        return;
+      }
+      p.id=active.id;
+      p.version=active.updated_at;
+      if(operation==='attach'){
+        const ext=checkFile(p.file);
+        if(!pendingFile){
+          const key=active.id+'/'+crypto.randomUUID()+'.'+ext;
+          await upload('bd-request-files',key,p.file);
+          pendingFile=key;
+        }
+        p.key=pendingFile;
+        p.filename=p.file.name.slice(0,180);
+        delete p.file;
+      }
+      await writeRequest(operation,p);
+      if(root.isConnected)await nextRequest(p.id,'Request updated.');
+    });
+  });
+
+  if(!requestsPage)resources();
+  else if(selection?.unit)createRequest(selection.unit);
+  else if(selection?.id){requests();run(()=>openRequest(selection.id))}
+  else requests();
+}

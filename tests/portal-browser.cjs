@@ -82,6 +82,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  if(name==='bd_owner_profile')return {data:{profile:args?.changes?{...args.changes,revision:1}:null,directory:[]}};
  if(name==='bd_archive_enabled')return {data:board};
  if(name==='bd_archive' && args.record_id){
+   if(args.section==='service')return {data:{rows:[['Title','Example details']],verified_originals:[{title:'Fixture photo',extension:'jpg',bytes:2048}]}};
    if(args.section==='announcements')return {data:{rows:['Feb 2','Test','Notice excerpt',false]}};
    if(args.section==='discussions')return {data:{rows:['Mar 3',1,[['Sample','Feb 1','<b>Forum post</b>']]]}};
  }
@@ -110,7 +111,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  assert.equal(await p.evaluate(()=>window.lastChange.p.unit),'PS111');
  assert.equal(await p.evaluate(()=>window.lastChange.op),'transfer');
  await fit();
- await click('Archive');await p.locator('summary').click();await p.getByText(/Example details/).waitFor();await fit();
+ await click('Archive');await p.locator('summary').click();await p.getByText(/Example details/).waitFor();
+ await p.getByText('Fixture photo.jpg · 2 KB',{exact:true}).waitFor();await fit();
  await p.selectOption('#archive-section','announcements');
  await p.locator('summary').click();
  await p.getByText('Preview only',{exact:true}).waitFor();

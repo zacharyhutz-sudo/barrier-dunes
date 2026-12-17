@@ -27,7 +27,7 @@ export function archiveView(client, root, escape) {
     announcements:'Filter by posting year. Previews link to the original notice.',
     discussions:'Filter by year of the last post. Open a thread to see its archived messages.',
     service:'Historical service requests. Use the status filter to find open work.',
-    files:'File names and upload details. Open originals in Condo Control.',
+    files:'File names, upload details and verification status for migrated originals.',
     contacts:'People listed for each unit. A person can appear under several units.',
     directory:'Original directory rows. Blank unit fields are preserved.',
     suppression:'Unsubscribed addresses and failed deliveries.'
@@ -66,6 +66,16 @@ export function archiveView(client, root, escape) {
     return rows.map((value,index) => value
       ? '<p><b>'+escape(labels[select.value][index] || 'Additional field')+'</b><br>'+escape(value)+'</p>'
       : '').join('');
+  }
+
+  function formatVerifiedOriginals(originals = []) {
+    if (!originals.length) return '';
+    const size = new Intl.NumberFormat(undefined, {maximumFractionDigits: 1});
+    const files = originals.map(file =>
+      '<li>' + escape(file.title) + '.' + escape(file.extension) + ' · ' +
+      size.format(file.bytes / 1024) + ' KB</li>'
+    ).join('');
+    return '<section class="archived-message"><strong>Verified originals in restricted storage</strong><ul>' + files + '</ul></section>';
   }
 
   async function load(resetFilter = false) {
@@ -131,7 +141,7 @@ export function archiveView(client, root, escape) {
       const {data,error}=await client.rpc('bd_archive',{section:select.value,record_id:record.source_id});
       if (!box.isConnected) return;
       if (error || !data) throw error;
-      box.innerHTML=formatRecord(data.rows,record.source_id);
+      box.innerHTML=formatRecord(data.rows,record.source_id)+formatVerifiedOriginals(data.verified_originals);
       box.dataset.loaded='yes';
     } catch {
       box.textContent='Close and reopen this record to retry.';

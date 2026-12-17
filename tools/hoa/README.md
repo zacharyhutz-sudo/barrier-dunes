@@ -9,3 +9,16 @@ There is no owner publishing operation, outbound mail, signup, invitation or vot
 Test with a local Playwright installation and Chromium using node tests/portal-browser.cjs. Set CHROMIUM_PATH if necessary. The test exercises the client with a simulated backend at two widths. Run tests/portal-access.sql only against an isolated seeded database. The browser test uses synthetic records.
 
 Before enabling homeowner access, reconcile identities, review unit relationships, validate legacy profile handling, preserve communication suppressions, confirm document audiences and test revocation. Reconcile original file hashes and historical records independently. Voting designations are informational only.
+
+## Offline staging
+
+Use Python 3.10+ with openpyxl and a private, encrypted working directory. Keep input and output paths outside this repository. Run the following with absolute paths (shown here as shell variables).
+
+```sh
+python "$TOOLS/stage.py" "$UNIT_XLSX" "$CONTACT_CSV" "$DIRECTORY_DB"
+python "$TOOLS/archive.py" "$DIRECTORY_DB" "$REQUEST_CSV" "$INVENTORY_CSV" "$SUPPRESSION_CSV" "$HISTORY_DB"
+```
+
+The contact CSV is Phone Numbers and Emails. Use Service Request Details, File Storage Usage Details and Unsubscribed Users with all filters unrestricted. Verify the output totals against the source before importing anything into the portal.
+
+The service table preserves complete report blocks and leaves unmatched unit codes null. A code match never authorizes access to a prior owner's tickets. The inventory is metadata only. Suppression records are for exclusion, never enrollment. No script provisions accounts or contacts anyone.

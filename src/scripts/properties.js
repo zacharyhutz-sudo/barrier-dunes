@@ -1,4 +1,4 @@
-const streets = {
+export const streets = {
   BD:'Barrier Dunes Drive', LS:'Lakeshore Drive', MD:'Myrtle Drive',
   PS:'Parkside Circle', PV:'Parkview Court', SC:'Sabal Circle', SP:'Sand Pine Drive'
 };

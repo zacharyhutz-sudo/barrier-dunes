@@ -73,3 +73,19 @@
 #hoa .property-map .leaflet-tooltip{font-weight:700;color:#173f49}
 #hoa #properties output{display:block;margin:12px 0}
 #hoa #properties button:disabled{opacity:.45;cursor:default}
+
+#hoa #communications .unread{border-left:4px solid #307870}
+#hoa #communications [hidden]{display:none}
+#hoa #communications .property-tools{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+#hoa #communications select{min-height:48px}
+#hoa #communications #reach{font-weight:600;color:#2a6462}
+#hoa #communications #delivery-details{color:var(--muted);font-size:14px}
+#hoa #communications .notice-actions{margin-top:16px}
+#hoa #notice-preview article{background:#f0f7f5}
+#hoa #communications article p{max-width:72ch;line-height:1.7}
+#hoa button[data-value="Notifications"]{background:#d9eee9}
+#hoa #communications input[type=datetime-local]{min-width:0;max-width:100%}
+@media(max-width:540px){
+  #hoa #portal-content>.line:first-child>div{display:flex;justify-content:space-between;width:100%;gap:2px}
+  #hoa #portal-content>.line:first-child button{padding-inline:10px}
+}

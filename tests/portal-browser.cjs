@@ -12,13 +12,23 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await p.addStyleTag({path:'src/styles/portal.css'});
  const archive=fs.readFileSync('src/scripts/hoaArchive.js','utf8').replaceAll('export ','');
  const properties=fs.readFileSync('src/scripts/properties.js','utf8').replaceAll('export ','');
+ const communications=fs.readFileSync('src/scripts/communications.js','utf8').replaceAll('export ','');
  const portal=fs.readFileSync('src/scripts/portal.js','utf8').replace(/^import .*;/gm,'').replace('export function','function');
- await p.addScriptTag({content:properties+'\n'+archive+'\n'+portal});
+ await p.addScriptTag({content:properties+'\n'+archive+'\n'+communications+'\n'+portal});
  await p.evaluate(board=>{
  const state={board,units:board?[]:['PS111'],review:board?[{code:'PS111',owner_rows:1,manager_rows:0,voting_labels:2}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'PS111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
+ const updates={notices:[],groups:{board:{contacts:2},'unit:PS111':{contacts:1,units:1}},feed:[{item_type:'request',item_id:'r',stamp:new Date().toISOString(),unread:true,title:'Drain',body:'Open'}]};
  window.calls=[];
  startPortal({auth:{getSession:async()=>({data:{session:{user:{id:'user'}}}}),signOut:async()=>({}),onAuthStateChange:()=>{}},
  rpc:async(name,args)=>{
+ if(name==='bd_communications')return {data:updates};
+ if(name==='bd_read_updates'){assertRead(args.items);updates.feed[0].unread=false;return {error:null}}
+ function assertRead(items){if(items.length!==1||items[0].item_id!=='r')throw Error('Incorrect receipt')}
+ if(name==='bd_notice_save'){
+   const {p}=args;window.calls.push(p.state);
+   updates.notices=[{...p,id:'fixture',revision:1,scheduled:p.state==='posted'&&!!p.when,publish_at:p.when||null,updated_at:new Date().toISOString()}];
+   return {error:null};
+ }
  if(name==='bd_properties')return {data:{properties:[{code:'PS111',revision:0},{code:'SC111',revision:0}],
  people:[{name:'Sample owner',unit:'PS111',relationship:'Owner',id:'a',email:'test@example.invalid',phone:'',voter:true}],
  log:[],maintenance:[]}};
@@ -83,6 +93,18 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await p.locator('textarea').fill('Sample');
  await click(board?'Save draft':'Submit request');await p.getByText('Fixture',{exact:true}).waitFor();await fit();
  assert.deepEqual(await p.evaluate(()=>window.calls),board?['status','draft']:['request']);
+ if(board){
+   await click('Edit');await p.selectOption('[name=audience]','unit');
+   assert.equal(await p.inputValue('[name=scope]'),'PS111');
+   await click('Preview');await fit();assert.equal(await p.getByText('Post to board').count(),0);
+   await click('Place on hold');await p.locator('.tag.flag').waitFor();
+   await click('Edit');await p.selectOption('[name=audience]','board');
+   await p.fill('[name=when]','2031-06-01T10:00');await click('Preview');
+   await click('Schedule board post');await p.locator('#notice-list .tag').filter({hasText:'Scheduled'}).waitFor();
+   await click('Cancel schedule');await click('Confirm archive');await p.getByText('No announcements in this view.').waitFor();
+   assert.deepEqual(await p.evaluate(()=>window.calls.slice(-3)),['held','posted','archived']);
+ }
+ await click('Notifications (1)');await fit();await click('Mark read');await click('Notifications');
  await click('Sign out');await p.locator('#login').waitFor();assert.equal(await p.getByText('Fixture').count(),0);
  assert.deepEqual(errors,[]);console.log(width,board?'board':'owner','passed');await p.close();
  }

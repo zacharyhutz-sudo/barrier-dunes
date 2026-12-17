@@ -1,3 +1,5 @@
+import { communicationsPanel } from './communications.js';
+import { streets } from './properties.js';
 import { propertyPanel, accountPanel, ownerProperties } from './properties.js';
 import { archiveView, archiveMarkup } from './hoaArchive.js';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
@@ -17,8 +19,10 @@ export function startPortal(client){
   let initialUnit=searchParams.get('property')||'';
   let fromDashboard=searchParams.has('properties') || Boolean(initialUnit);
   let data, page='Home', edit=false, busy=false, generation=0, viewer;
+  let noticeTimer;
   const alert=text=>{message.textContent=text};
   function clear(text=''){
+    clearTimeout(noticeTimer);
     generation++; data=null; viewer=null; page='Home'; edit=false;
     content.innerHTML='<div class="signin"><small>Barrier Dunes HOA</small><h1>Community portal</h1>'+
       (client ? '<form id="login"><label>Email<input type="email" autocomplete="username" name="email" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form><a href="'+esc(shell.dataset.admin)+'setup/">Set or reset password</a>' : empty('Sign-in is unavailable.'))+'</div>';
@@ -31,7 +35,9 @@ export function startPortal(client){
     if(id!==generation)return;
     if(!session){clear();return}
     viewer=session.user.id;
-    const response=await client.rpc('bd_workspace');
+    const [response,communications]=await Promise.all([
+      client.rpc('bd_workspace'),client.rpc('bd_communications')
+    ]);
     if(id!==generation)return;
     if(response.error){
       data=null;
@@ -39,6 +45,18 @@ export function startPortal(client){
       return;
     }
     const next=response.data;
+    next.communications=communications.data;
+    clearTimeout(noticeTimer);
+    const upcoming=(communications.data?.notices||[]).filter(n=>n.scheduled).map(n=>Date.parse(n.publish_at)).filter(Number.isFinite);
+    if(upcoming.length){
+      const delay=Math.max(5000,Math.min(...upcoming)-Date.now()+1000);
+      noticeTimer=setTimeout(()=>{
+        if(id!==generation)return;
+        if(busy || content.querySelector('form') || !['Home','Announcements','Notifications'].includes(page)){
+          alert('A board post is due. Refresh to see the latest updates.');
+        }else run(load);
+      },Math.min(delay,2147483647));
+    }
     if(next.board){
       const access=await client.rpc('bd_archive_enabled');
       if(id!==generation)return;
@@ -79,21 +97,26 @@ export function startPortal(client){
     const {board,entries,requests,units}=data;
     const tabs=['Home','Announcements','Calendar','Library','Requests',...(board?['Surveys','Unit review']:[])];
     if(data.archive)tabs.splice(1,0,'Properties','Archive');
+    const unread=data.communications?.feed.filter(item=>item.unread).length||0;
+    const latest=(data.communications?.feed||[]).filter(item=>item.item_type==='notice');
+    const notifications=button('page',unread?'Notifications ('+unread+')':'Notifications','Notifications');
     if(units.length){
       tabs.splice(1,0,'My properties');
       tabs.push('Account');
     }
-    if(!tabs.includes(page))page='Home';
+    if(page!=='Notifications'&&!tabs.includes(page))page='Home';
     const kind=Object.keys(categories).find(k=>categories[k]===page);
     const open=requests.filter(r=>r.status!=='Resolved');
     let body='';
     if(page==='Home'){
       body=`<div class="hero"><small>Barrier Dunes · Cape San Blas</small><h1>${board?'Board workspace':'Welcome home'}</h1>
-        <p>${board?'Private preview · Homeowner publishing is off':units.map(esc).join(' · ')}</p>
+        <p>${board?'Private preview · Homeowner delivery paused':units.map(esc).join(' · ')}</p>
         ${button('page',open.length+' open request'+(open.length===1?'':'s'),'Requests')}
         ${board?button('page',(data.review||[]).filter(u=>u.voting_labels!==1).length+' voting designations to review','Unit review'):''}</div>
-      <div class="columns"><section><h2>Latest updates</h2>${entries.filter(e=>e.kind==='notice').slice(0,3).map(entry).join('')||empty('No announcements yet.')}</section>
+      <div class="columns"><section><h2>Latest updates</h2>${[...latest.map(n=>({...n,kind:'notice',created_at:n.stamp})),...entries.filter(e=>e.kind==='notice'&&e.audience!=='draft'&&!data.communications?.notices.some(n=>n.id===e.id))].slice(0,3).map(n=>`<article><small>${date(n.created_at,true)} ET</small><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`).join('')||empty('No announcements yet.')}</section>
       <section><h2>Upcoming events</h2>${entries.filter(e=>e.starts_at&&Date.parse(e.starts_at)>=Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)).slice(0,3).map(entry).join('')||empty('No upcoming events.')}</section></div>`;
+    }else if(page==='Notifications'||(page==='Announcements'&&board)){
+      body=data.communications?'<section id="communications"></section>':empty('Unable to load communications. Refresh to retry.');
     }else if(page==='Properties' && data.archive){
       body='<section id="properties"></section>';
     }else if(page==='Account' && units.length){
@@ -114,8 +137,10 @@ export function startPortal(client){
       ${edit?editor(req?'request':kind):''}
       ${list.map(req?ticket:entry).join('')||empty('Nothing here yet.')}`;
     }
-    content.innerHTML=`<div class="line"><strong>${board?`<a href="${esc(shell.dataset.admin)}">← HOA admin</a>`:'Owner portal'}</strong><div>${button('refresh','Refresh')}${button('logout','Sign out')}</div></div>
+    content.innerHTML=`<div class="line"><strong>${board?`<a href="${esc(shell.dataset.admin)}">← HOA admin</a>`:'Owner portal'}</strong><div>${notifications}${button('refresh','Refresh')}${button('logout','Sign out')}</div></div>
     <nav aria-label="Portal">${tabs.map(t=>`<button data-do="page" data-value="${t}" aria-current="${t===page?'page':'false'}">${t}</button>`).join('')}</nav>${body}`;
+    const panel=shell.querySelector('#communications');
+    if(panel)communicationsPanel(panel,client,data,esc,streets,page==='Notifications',load,alert);
     const properties=shell.querySelector('#properties');
     if(properties){
       propertyPanel(properties,client,esc,shell.dataset.admin,requests,rows=>{data.review=rows},initialUnit);

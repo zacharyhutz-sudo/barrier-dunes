@@ -16,7 +16,7 @@ export function startPortal(client){
   function clear(text=''){
     generation++; data=null; viewer=null; page='Home'; edit=false;
     content.innerHTML='<div class="signin"><small>Barrier Dunes HOA</small><h1>Community portal</h1>'+
-      (client ? '<form id="login"><label>Email<input type="email" autocomplete="username" name="email" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form>' : empty('Sign-in is unavailable.'))+'</div>';
+      (client ? '<form id="login"><label>Email<input type="email" autocomplete="username" name="email" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form><a href="'+esc(shell.dataset.admin)+'setup/">Set or reset password</a>' : empty('Sign-in is unavailable.'))+'</div>';
     alert(text);
   }
   if(!client){clear();return}
@@ -149,3 +149,4 @@ export function startPortal(client){
   window.addEventListener('pageshow',e=>{if(e.persisted){clear();run(load)}});
   run(load);
 }
+

@@ -1,0 +1,45 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { routes } from '../../lib/routes.js';
+---
+<AdminLayout title="Account setup">
+  <section id="setup">
+    <p class="eyebrow">Barrier Dunes HOA</p>
+    <h1>Account setup</h1>
+    <p id="feedback" role="status">Checking your session…</p>
+    <form id="recovery" hidden>
+      <label>Current login email<input name="email" type="email" required autocomplete="email" /></label>
+      <button>Send secure link</button>
+    </form>
+    <form id="credentials" hidden>
+      <p id="identity"></p>
+      <label>New password<input name="password" type="password" required minlength="12" autocomplete="new-password" /></label>
+      <label>Confirm password<input name="confirmation" type="password" required minlength="12" autocomplete="new-password" /></label>
+      <button>Save password</button>
+    </form>
+    <form id="address" hidden>
+      <label>Login email<input name="email" type="email" required autocomplete="email" /></label>
+      <button>Change email</button>
+    </form>
+    <a href={routes.portal}>Open community portal →</a>
+  </section>
+</AdminLayout>
+<script>
+  import { supabase } from '../../lib/supabaseClient.js';
+  import { setupAccount } from '../../scripts/setupAccount.js';
+  setupAccount(supabase);
+</script>
+<style>
+  #setup{width:min(92%,450px);margin:7vh auto;padding:clamp(22px,5vw,38px);border:1px solid #d4e0dd;border-radius:22px;background:white;color:#173f49;font:500 15px/1.55 Montserrat,sans-serif}
+  .eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:700}
+  h1{font:400 36px/1.2 'Playfair Display',Georgia,serif;margin:10px 0 20px}
+  p{overflow-wrap:anywhere}
+  label,input,button,a{display:block;width:100%}
+  input,button{padding:13px;border-radius:12px;font-size:16px;margin:6px 0 16px;box-sizing:border-box}
+  input{border:1px solid #96adae}
+  button{background:#173f49;color:white;cursor:pointer}
+  button:disabled{opacity:.55}
+  form{margin-top:22px}
+  #address{border-top:1px solid #d4e0dd;padding-top:22px}
+  a{margin-top:24px;text-align:center;text-decoration:underline}
+</style>

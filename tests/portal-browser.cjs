@@ -1,0 +1,46 @@
+// Standalone test with Playwright and Chromium. Only synthetic local fixtures.
+const {chromium}=require('playwright');
+const fs=require('node:fs'),assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+ try{
+ for(const width of [375,1280])for(const board of [true,false]){
+ const p=await browser.newPage({viewport:{width,height:850}});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(2500);
+ await p.setContent('<meta name="viewport" content="width=device-width"><section id="hoa" data-admin="/admin/"><div id="portal-content"></div><p id="portal-message"></p></section>');
+ await p.addStyleTag({path:'src/styles/portal.css'});
+ await p.addScriptTag({content:fs.readFileSync('src/scripts/portal.js','utf8').replace('export function','function')});
+ await p.evaluate(board=>{
+ const state={board,units:board?[]:['XX111'],review:board?[{code:'XX111',owner_rows:1,manager_rows:0,voting_labels:2}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'XX111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
+ window.calls=[];
+ startPortal({auth:{getSession:async()=>({data:{session:{user:{id:'user'}}}}),signOut:async()=>({}),onAuthStateChange:()=>{}},
+ rpc:async(name,args)=>{
+ if(name==='bd_workspace')return {data:state};
+ const {op,p}=args;window.calls.push(op);
+ if(op==='draft')state.entries.push({...p,id:'e',audience:'draft',created_at:new Date().toISOString()});
+ if(op==='status')state.requests[0].status=p.status;
+ if(op==='request')state.requests.push({...p,id:'n',status:'Open',created_at:new Date().toISOString()});
+ return {data:'ok'};
+ }});
+ },board);
+ const click=name=>p.getByRole('button',{name,exact:true}).click();
+ const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await p.locator('.hero').waitFor();await fit();
+ await click('Requests');assert.equal(await p.locator('img').count(),0);
+ if(board){
+ await click('Resolved');await p.getByText('Resolved',{exact:true}).waitFor();
+ await click('Unit review');await p.locator('#find-unit').fill('ZZ');await p.getByText('No matching units').waitFor();
+ await click('Announcements');await click('New draft');
+ }else{
+ assert.equal(await p.getByText('Unit review').count(),0);await click('New request');
+ }
+ await p.locator('input[name=title]').fill('Fixture');
+ await p.locator('textarea').fill('Sample');
+ await click(board?'Save draft':'Submit request');await p.getByText('Fixture',{exact:true}).waitFor();await fit();
+ assert.deepEqual(await p.evaluate(()=>window.calls),board?['status','draft']:['request']);
+ await click('Sign out');await p.locator('#login').waitFor();assert.equal(await p.getByText('Fixture').count(),0);
+ assert.deepEqual(errors,[]);console.log(width,board?'board':'owner','passed');await p.close();
+ }
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

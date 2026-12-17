@@ -11,8 +11,10 @@ export const routes = {
   attractions: withBase('local-attractions/'),
   areaServices: withBase('local-resources/'),
   communityResources: withBase('barrier-dunes-resources/'),
+  portal: withBase('portal/'),
   admin: withBase('admin/'),
   adminLogin: withBase('admin/login/'),
 };
 
 export const assetUrl = (path) => withBase(path);
+

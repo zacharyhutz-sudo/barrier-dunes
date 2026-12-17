@@ -1,0 +1,34 @@
+#hoa{--ink:#173f49;--muted:#50686d;--border:#d8e1de;--foam:#d9eee9;font:500 15px/1.55 Montserrat,system-ui,sans-serif;color:var(--ink);width:min(1060px,92%);margin:24px auto 100px;overflow-wrap:anywhere}
+#hoa *{box-sizing:border-box}
+#hoa :is(h1,h2,h3){font:500 clamp(32px,4vw,48px)/1.14 'Playfair Display',Georgia,serif;letter-spacing:-.025em;margin:18px 0}
+#hoa h2{font-size:27px;margin-top:32px}
+#hoa h3{font-size:23px;margin:10px 0}
+#hoa small{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+#hoa button,#hoa a{font:600 13px/1.35 Montserrat,system-ui,sans-serif;color:var(--ink);border:none;border-radius:24px;cursor:pointer;padding:12px 15px;min-height:44px;background:#edf2ef;display:inline-flex;align-items:center;margin:3px 4px 3px 0;text-decoration:none}
+#hoa button:hover,#hoa a:hover{background:var(--foam)}
+#hoa :focus-visible{outline:3px solid #297785;outline-offset:2px}
+#hoa button.primary,#hoa [aria-current=page],#hoa button[data-do=new]{background:var(--ink);color:white}
+#hoa nav{display:flex;overflow:auto;gap:2px;padding:5px 3px 12px;margin:12px 0 18px;border-bottom:1px solid var(--border)}
+#hoa nav button{white-space:nowrap;flex-shrink:0}
+#hoa nav button[aria-current=false]{background:transparent}
+#hoa .line,#hoa li{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#hoa .columns{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+#hoa .columns section{min-width:0}
+#hoa .hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(125deg,#143f4a,#296b70);color:white;padding:clamp(24px,5vw,58px);border-radius:24px}
+#hoa .hero:before,#hoa .hero:after{content:"";position:absolute;width:85%;height:110%;border-radius:50%;border:1px solid #b4ebde66;box-shadow:0 0 0 19px #b4ebde12,0 0 0 40px #b4ebde13,0 0 0 66px #b4ebde14;right:-29%;bottom:-68%;transform:rotate(-16deg);z-index:-1}
+#hoa .hero:after{bottom:-85%;right:-18%;transform:rotate(12deg)}
+#hoa .hero p{color:#d6efeb;margin-bottom:24px}
+#hoa .hero button{background:#fff}
+#hoa article,#hoa form,#hoa ul,#hoa .quiet{background:white;border:1px solid var(--border);padding:clamp(16px,3vw,28px);border-radius:18px;margin:15px 0}
+#hoa article p{white-space:pre-wrap;margin:8px 0 18px}
+#hoa .quiet,#hoa article p,#hoa li{color:var(--muted)}
+#hoa li{padding:14px 0;font-size:14px;border-bottom:1px solid var(--border)}
+#hoa li:last-child{border:0}
+#hoa .tag{display:inline-block;font-size:12px;background:var(--foam);padding:5px 10px;border-radius:16px;text-transform:capitalize}
+#hoa .flag{background:#ffeaca;color:#754112}
+#hoa label{display:block;font-weight:600;font-size:14px;margin:14px 0}
+#hoa :is(input,textarea,select){display:block;width:100%;padding:12px;background:white;border:1px solid #a7bcb9;border-radius:10px;margin-top:6px;font:400 16px/1.45 system-ui;color:var(--ink)}
+#hoa .signin{max-width:440px;margin:9vh auto}
+#portal-message:not(:empty){position:sticky;bottom:16px;background:#183e47;color:white;border-radius:14px;padding:16px}
+#portal-content[inert]{opacity:.65}
+@media(max-width:680px){#hoa .columns{display:block}#hoa button,#hoa a{padding:10px 12px;font-size:12px}#hoa li span:first-of-type{order:3;width:100%}#hoa .hero button{display:flex;text-align:left}#hoa nav{margin-right:-4vw}#hoa nav button{margin-right:0}}

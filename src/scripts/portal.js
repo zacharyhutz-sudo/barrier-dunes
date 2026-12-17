@@ -1,3 +1,4 @@
+import { propertyPanel, accountPanel, ownerProperties } from './properties.js';
 import { archiveView, archiveMarkup } from './hoaArchive.js';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
@@ -12,6 +13,9 @@ const button = (action,label,value='')=>`<button type="button" data-do="${action
 export function startPortal(client){
   const shell=document.querySelector('#hoa'), content=shell.querySelector('#portal-content');
   const message=shell.querySelector('#portal-message');
+  const searchParams=new URLSearchParams(location.search);
+  let initialUnit=searchParams.get('property')||'';
+  let fromDashboard=searchParams.has('properties') || Boolean(initialUnit);
   let data, page='Home', edit=false, busy=false, generation=0, viewer;
   const alert=text=>{message.textContent=text};
   function clear(text=''){
@@ -40,6 +44,8 @@ export function startPortal(client){
       if(id!==generation)return;
       next.archive=access.data===true;
     }
+    if(fromDashboard && next.archive)page='Properties';
+    fromDashboard=false;
     data=next;edit=false;render();
   }
   function entry(e){
@@ -72,7 +78,12 @@ export function startPortal(client){
   function render(){
     const {board,entries,requests,units}=data;
     const tabs=['Home','Announcements','Calendar','Library','Requests',...(board?['Surveys','Unit review']:[])];
-    if(data.archive)tabs.splice(1,0,'Archive');
+    if(data.archive)tabs.splice(1,0,'Properties','Archive');
+    if(units.length){
+      tabs.splice(1,0,'My properties');
+      tabs.push('Account');
+    }
+    if(!tabs.includes(page))page='Home';
     const kind=Object.keys(categories).find(k=>categories[k]===page);
     const open=requests.filter(r=>r.status!=='Resolved');
     let body='';
@@ -83,6 +94,12 @@ export function startPortal(client){
         ${board?button('page',(data.review||[]).filter(u=>u.voting_labels!==1).length+' voting designations to review','Unit review'):''}</div>
       <div class="columns"><section><h2>Latest updates</h2>${entries.filter(e=>e.kind==='notice').slice(0,3).map(entry).join('')||empty('No announcements yet.')}</section>
       <section><h2>Upcoming events</h2>${entries.filter(e=>e.starts_at&&Date.parse(e.starts_at)>=Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)).slice(0,3).map(entry).join('')||empty('No upcoming events.')}</section></div>`;
+    }else if(page==='Properties' && data.archive){
+      body='<section id="properties"></section>';
+    }else if(page==='Account' && units.length){
+      body='<section id="account"></section>';
+    }else if(page==='My properties' && units.length){
+      body=ownerProperties(units,requests,esc);
     }else if(page==='Archive' && data.archive){
       body=archiveMarkup;
     }else if(page==='Unit review'&&board){
@@ -99,6 +116,13 @@ export function startPortal(client){
     }
     content.innerHTML=`<div class="line"><strong>${board?`<a href="${esc(shell.dataset.admin)}">← HOA admin</a>`:'Owner portal'}</strong><div>${button('refresh','Refresh')}${button('logout','Sign out')}</div></div>
     <nav aria-label="Portal">${tabs.map(t=>`<button data-do="page" data-value="${t}" aria-current="${t===page?'page':'false'}">${t}</button>`).join('')}</nav>${body}`;
+    const properties=shell.querySelector('#properties');
+    if(properties){
+      propertyPanel(properties,client,esc,shell.dataset.admin,requests,rows=>{data.review=rows},initialUnit);
+      initialUnit='';
+    }
+    const account=shell.querySelector('#account');
+    if(account)accountPanel(account,client,esc,shell.dataset.admin);
     const archive=shell.querySelector('#archive-view');
     if(archive)archiveView(client,archive,esc);
     shell.querySelector('#find-unit')?.addEventListener('input',e=>{shell.querySelector('#rows').innerHTML=review(e.target.value)});
@@ -117,6 +141,7 @@ export function startPortal(client){
   }
   shell.addEventListener('submit',event=>{
     event.preventDefault();
+    if(!['login','compose'].includes(event.target.id))return;
     const form=event.target, p=Object.fromEntries(new FormData(form));
     run(async()=>{
       if(form.id==='login'){
@@ -143,6 +168,13 @@ export function startPortal(client){
       if(action==='logout'){clear();const {error}=await client.auth.signOut({scope:'local'});if(error)fail('Sign-out failed. Close this browser session.');return}
       if(action==='refresh')return load();
       if(!data)return;
+      if(action==='request-unit' && data.units.includes(value)){
+        page='Requests';
+        edit=true;
+        render();
+        shell.querySelector('select[name=unit]').value=value;
+        return;
+      }
       if(action==='page'){
         page=value;
         edit=false;

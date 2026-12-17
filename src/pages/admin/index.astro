@@ -19,6 +19,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         <div class="account-actions flex-wrap">
           <div class="profile"><strong data-profile-name></strong><span data-profile-role></span></div>
           <a class="admin-button-secondary" href={routes.portal}>HOA portal</a>
+          <a data-roster style="display:none" class="admin-button-secondary" href={routes.portal + "?properties=1"}>Owner directory</a>
           <a data-members style="display:none" class="admin-button-secondary" href={routes.admin + "members/"}>Board Members</a>
           <button data-export disabled type="button" class="admin-button-secondary">Export CSV</button>
           <button data-sign-out type="button" class="admin-text-button">Sign out</button>
@@ -243,6 +244,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           <div class="min-w-0">
             <span class="admin-kicker" data-edit-mode>Condo Record</span>
             <h2 id="property-title" data-drawer-title class="mt-2 truncate font-serif text-3xl text-beach-slate">Unit</h2>
+            <a data-owner-profile hidden class="text-sm underline" href={routes.portal + "?properties=1"}>Open HOA property</a>
             <p data-drawer-subtitle class="mt-1 text-sm text-beach-slate/60"></p>
           </div>
           <div class="record-navigation">
@@ -335,5 +337,6 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 <script is:inline src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>import '../../scripts/adminDashboard.js';</script>
+
 
 

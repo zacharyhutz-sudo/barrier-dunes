@@ -7,6 +7,20 @@ import { formatDisplayDate, getItemState } from '../lib/adminStatus.js';
 import { routes } from '../lib/routes.js';
 
 let field;
+const linkedProperties=new Map();
+async function loadPropertyLinks(){
+  const {data,error}=await supabase.rpc('bd_maintenance_links');
+  if(error || !data)return;
+  linkedProperties.clear();
+  for(const link of data)linkedProperties.set(link.maintenance_id,link.code);
+  if(state.selectedUnitId)showPropertyLink(state.selectedUnitId);
+}
+function showPropertyLink(id){
+  const link=q('[data-owner-profile]');
+  const code=linkedProperties.get(id);
+  link.hidden=!code;
+  if(code)link.href=routes.portal+'?property='+encodeURIComponent(code);
+}
 const desktop = window.matchMedia('(min-width: 768px)');
 const state = {
   prefs: { order: [], hidden: [], compact: false, views: [], months: {} },
@@ -683,6 +697,7 @@ function populateDrawer(unitId, { reloadHistory = true } = {}) {
   const unit = state.units.find((entry) => entry.id === unitId);
   if (!unit) return;
   state.selectedUnitId = unitId;
+  showPropertyLink(unitId);
   state.drawerDirty = false;
 
   els.drawerTitle.textContent = `Condo ${unit.unit_number}`;
@@ -1682,7 +1697,11 @@ async function init() {
 
   els.profileName.textContent = state.profile.full_name || state.profile.email || state.user.email || 'Board member';
   els.profileRole.textContent = state.profile.role;
-  if (state.profile.role === "president") q("[data-members]").style.removeProperty("display");
+  if (state.profile.role === "president") {
+    q("[data-members]").style.removeProperty("display");
+    q("[data-roster]").style.removeProperty("display");
+    loadPropertyLinks().catch(()=>{});
+  }
   show(els.loading, false);
   show(els.dashboard, true);
   show(els.addCondo, canEditUnits());
@@ -1691,6 +1710,8 @@ async function init() {
   bind();
   try {
     await loadData();
+    const trackingId=new URLSearchParams(location.search).get('tracking');
+    if(trackingId)openDrawer(trackingId);
     setupRealtime();
   } catch (error) {
     setMessage(error.message || 'Unable to load admin data.', 'error');
@@ -1698,4 +1719,5 @@ async function init() {
 }
 
 init();
+
 

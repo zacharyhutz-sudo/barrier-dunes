@@ -44,3 +44,32 @@
 #archive-view .archived-message{border-top:1px solid var(--border);margin-top:18px;padding-top:18px}
 #archive-view .archived-message div{font-size:13px;color:var(--muted)}
 #archive-view details p{max-width:76ch;line-height:1.7}
+#hoa .property-tools,#hoa .people-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
+#hoa .people-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin:14px 0}
+#hoa .people-grid article{margin:0}
+#hoa .property-row{display:grid;width:100%;text-align:left;background:white;border-radius:14px;border:1px solid var(--border);margin:8px 0;padding:18px;gap:14px;grid-template-columns:minmax(160px,1fr) minmax(0,2fr) auto;align-items:center;line-height:1.6}
+#hoa .property-row:hover{border-color:#437f78;background:#eff8f4}
+#hoa .property-row b{font-size:16px}
+#hoa .property-row small{display:block;color:var(--muted)}
+#hoa .street{border-top:1px solid var(--border);margin:22px 0}
+#hoa .street button{background:#fff;border:1px solid var(--border);min-width:58px;justify-content:center}
+#hoa .street button:hover{background:var(--foam)}
+#hoa .property-actions{margin-top:14px}
+#hoa .check{display:flex;align-items:center;gap:12px;cursor:pointer}
+#hoa .check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--ink)}
+#hoa #properties{scroll-margin-top:16px}
+#hoa #properties details{padding:14px;background:#fff;border-radius:14px}
+#hoa #properties summary{cursor:pointer}
+#hoa #properties article p{white-space:pre-wrap}
+#hoa #properties form [role=alert]{color:#93361f}
+@media(max-width:650px){
+ #hoa .property-tools{display:block}
+ #hoa .property-row{grid-template-columns:1fr auto;gap:5px}
+ #hoa .property-row span:nth-child(2){grid-column:1/-1;grid-row:2;font-weight:500}
+}
+#hoa .property-map{height:clamp(285px,45vh,510px);border-radius:16px;position:relative;isolation:isolate;margin:16px 0;background:#d0e3e2}
+#hoa .property-map .leaflet-control a{display:block;padding:0;margin:0;min-height:0;border-radius:0;background:#fff;text-align:center;font:600 20px/30px system-ui}
+#hoa .property-map .leaflet-control-attribution a{display:inline;font:inherit}
+#hoa .property-map .leaflet-tooltip{font-weight:700;color:#173f49}
+#hoa #properties output{display:block;margin:12px 0}
+#hoa #properties button:disabled{opacity:.45;cursor:default}

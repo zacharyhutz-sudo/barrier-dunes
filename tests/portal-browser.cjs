@@ -11,13 +11,19 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await p.setContent('<meta name="viewport" content="width=device-width"><section id="hoa" data-admin="/admin/"><div id="portal-content"></div><p id="portal-message"></p></section>');
  await p.addStyleTag({path:'src/styles/portal.css'});
  const archive=fs.readFileSync('src/scripts/hoaArchive.js','utf8').replaceAll('export ','');
- const portal=fs.readFileSync('src/scripts/portal.js','utf8').replace(/^import .*;/,'').replace('export function','function');
- await p.addScriptTag({content:archive+'\n'+portal});
+ const properties=fs.readFileSync('src/scripts/properties.js','utf8').replaceAll('export ','');
+ const portal=fs.readFileSync('src/scripts/portal.js','utf8').replace(/^import .*;/gm,'').replace('export function','function');
+ await p.addScriptTag({content:properties+'\n'+archive+'\n'+portal});
  await p.evaluate(board=>{
- const state={board,units:board?[]:['XX111'],review:board?[{code:'XX111',owner_rows:1,manager_rows:0,voting_labels:2}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'XX111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
+ const state={board,units:board?[]:['PS111'],review:board?[{code:'PS111',owner_rows:1,manager_rows:0,voting_labels:2}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'PS111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
  window.calls=[];
  startPortal({auth:{getSession:async()=>({data:{session:{user:{id:'user'}}}}),signOut:async()=>({}),onAuthStateChange:()=>{}},
  rpc:async(name,args)=>{
+ if(name==='bd_properties')return {data:{properties:[{code:'PS111',revision:0},{code:'SC111',revision:0}],
+ people:[{name:'Sample owner',unit:'PS111',relationship:'Owner',id:'a',email:'test@example.invalid',phone:'',voter:true}],
+ log:[],maintenance:[]}};
+ if(name==='bd_property_change'){window.lastChange=args;return {error:null}}
+ if(name==='bd_owner_profile')return {data:{profile:args?.changes?{...args.changes,revision:1}:null,directory:[]}};
  if(name==='bd_archive_enabled')return {data:board};
  if(name==='bd_archive' && args.record_id){
    if(args.section==='announcements')return {data:{rows:['Feb 2','Test','Notice excerpt',false]}};
@@ -37,6 +43,17 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await p.locator('.hero').waitFor();await fit();
  await click('Requests');assert.equal(await p.locator('img').count(),0);
  if(board){
+ await click('Properties');
+ await p.locator('#property-search').fill('sample');
+ assert.equal(await p.locator('.property-row').count(),1);
+ await click('Street map');
+ await click('111 Parkside Circle');
+ await click('Transfer');
+ await p.locator('[name=name]').fill('Test owner');
+ await click('Confirm transfer');
+ assert.equal(await p.evaluate(()=>window.lastChange.p.unit),'PS111');
+ assert.equal(await p.evaluate(()=>window.lastChange.op),'transfer');
+ await fit();
  await click('Archive');await p.locator('summary').click();await p.getByText(/Example details/).waitFor();await fit();
  await p.selectOption('#archive-section','announcements');
  await p.locator('summary').click();
@@ -51,6 +68,14 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await click('Unit review');await p.locator('#find-unit').fill('ZZ');await p.getByText('No matching units').waitFor();
  await click('Announcements');await click('New draft');
  }else{
+ await click('Account');
+ await p.locator('input[name=name]').fill('Sample');
+ await click('Save preferences');
+ await p.getByText('Saved',{exact:true}).waitFor();
+ await click('My properties');
+ await click('New request');
+ assert.equal(await p.locator('select[name=unit]').inputValue(),'PS111');
+ await click('Cancel');
  assert.equal(await p.getByText('Archive',{exact:true}).count(),0);
  assert.equal(await p.getByText('Unit review').count(),0);await click('New request');
  }

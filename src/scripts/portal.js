@@ -1,3 +1,4 @@
+import { archiveView, archiveMarkup } from './hoaArchive.js';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const date = (value, time=false) => new Intl.DateTimeFormat('en-US', {
@@ -33,7 +34,13 @@ export function startPortal(client){
       content.innerHTML='<div class="signin"><h1>Portal unavailable</h1>'+empty(response.error.code==='42501'?'This account has no approved portal access.':'Unable to load the portal. Please retry.')+button('refresh','Retry')+button('logout','Sign out')+'</div>';
       return;
     }
-    data=response.data;edit=false;render();
+    const next=response.data;
+    if(next.board){
+      const access=await client.rpc('bd_archive_enabled');
+      if(id!==generation)return;
+      next.archive=access.data===true;
+    }
+    data=next;edit=false;render();
   }
   function entry(e){
     return `<article><small>${esc(categories[e.kind])} · ${date(e.starts_at||e.created_at,!!e.starts_at)}${e.starts_at?' ET':''}</small>
@@ -65,6 +72,7 @@ export function startPortal(client){
   function render(){
     const {board,entries,requests,units}=data;
     const tabs=['Home','Announcements','Calendar','Library','Requests',...(board?['Surveys','Unit review']:[])];
+    if(data.archive)tabs.splice(1,0,'Archive');
     const kind=Object.keys(categories).find(k=>categories[k]===page);
     const open=requests.filter(r=>r.status!=='Resolved');
     let body='';
@@ -75,6 +83,8 @@ export function startPortal(client){
         ${board?button('page',(data.review||[]).filter(u=>u.voting_labels!==1).length+' voting designations to review','Unit review'):''}</div>
       <div class="columns"><section><h2>Latest updates</h2>${entries.filter(e=>e.kind==='notice').slice(0,3).map(entry).join('')||empty('No announcements yet.')}</section>
       <section><h2>Upcoming events</h2>${entries.filter(e=>e.starts_at&&Date.parse(e.starts_at)>=Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)).slice(0,3).map(entry).join('')||empty('No upcoming events.')}</section></div>`;
+    }else if(page==='Archive' && data.archive){
+      body=archiveMarkup;
     }else if(page==='Unit review'&&board){
       body=`<h1>Unit review</h1><p>Counts reflect imported group labels. Voting eligibility requires separate approval.</p>
       <label>Find a unit<input type="search" id="find-unit" placeholder="Unit code"></label><ul id="rows">${review()}</ul>`;
@@ -89,6 +99,8 @@ export function startPortal(client){
     }
     content.innerHTML=`<div class="line"><strong>${board?`<a href="${esc(shell.dataset.admin)}">← HOA admin</a>`:'Owner portal'}</strong><div>${button('refresh','Refresh')}${button('logout','Sign out')}</div></div>
     <nav aria-label="Portal">${tabs.map(t=>`<button data-do="page" data-value="${t}" aria-current="${t===page?'page':'false'}">${t}</button>`).join('')}</nav>${body}`;
+    const archive=shell.querySelector('#archive-view');
+    if(archive)archiveView(client,archive,esc);
     shell.querySelector('#find-unit')?.addEventListener('input',e=>{shell.querySelector('#rows').innerHTML=review(e.target.value)});
   }
   async function run(fn){
@@ -131,7 +143,13 @@ export function startPortal(client){
       if(action==='logout'){clear();const {error}=await client.auth.signOut({scope:'local'});if(error)fail('Sign-out failed. Close this browser session.');return}
       if(action==='refresh')return load();
       if(!data)return;
-      if(action==='page'){page=value;edit=false;render();return}
+      if(action==='page'){
+        page=value;
+        edit=false;
+        render();
+        shell.querySelector('[aria-current="page"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+        return;
+      }
       if(action==='new'||action==='cancel'){edit=action==='new';render();return}
       if(action==='status')return change('status',{id:value,previous:data.requests.find(r=>r.id===value).status,status:b.textContent});
       const item=data.entries.find(e=>e.id===value);
@@ -149,4 +167,3 @@ export function startPortal(client){
   window.addEventListener('pageshow',e=>{if(e.persisted){clear();run(load)}});
   run(load);
 }
-

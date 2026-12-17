@@ -10,12 +10,16 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(2500);
  await p.setContent('<meta name="viewport" content="width=device-width"><section id="hoa" data-admin="/admin/"><div id="portal-content"></div><p id="portal-message"></p></section>');
  await p.addStyleTag({path:'src/styles/portal.css'});
- await p.addScriptTag({content:fs.readFileSync('src/scripts/portal.js','utf8').replace('export function','function')});
+ const archive=fs.readFileSync('src/scripts/hoaArchive.js','utf8').replaceAll('export ','');
+ const portal=fs.readFileSync('src/scripts/portal.js','utf8').replace(/^import .*;/,'').replace('export function','function');
+ await p.addScriptTag({content:archive+'\n'+portal});
  await p.evaluate(board=>{
  const state={board,units:board?[]:['XX111'],review:board?[{code:'XX111',owner_rows:1,manager_rows:0,voting_labels:2}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'XX111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
  window.calls=[];
  startPortal({auth:{getSession:async()=>({data:{session:{user:{id:'user'}}}}),signOut:async()=>({}),onAuthStateChange:()=>{}},
  rpc:async(name,args)=>{
+ if(name==='bd_archive_enabled')return {data:board};
+ if(name==='bd_archive')return args.record_id?{data:{rows:[['Title','Example details']]}}:{data:{total:1,labels:['Open'],items:[{source_id:1,label:'Open',title:'Example record'}]}};
  if(name==='bd_workspace')return {data:state};
  const {op,p}=args;window.calls.push(op);
  if(op==='draft')state.entries.push({...p,id:'e',audience:'draft',created_at:new Date().toISOString()});
@@ -29,6 +33,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await p.locator('.hero').waitFor();await fit();
  await click('Requests');assert.equal(await p.locator('img').count(),0);
  if(board){
+ await click('Archive');await p.locator('summary').click();await p.getByText(/Example details/).waitFor();await fit();
+ await click('Requests');
  await click('Resolved');await p.getByText('Resolved',{exact:true}).waitFor();
  await click('Unit review');await p.locator('#find-unit').fill('ZZ');await p.getByText('No matching units').waitFor();
  await click('Announcements');await click('New draft');

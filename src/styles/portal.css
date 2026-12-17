@@ -32,3 +32,11 @@
 #portal-message:not(:empty){position:sticky;bottom:16px;background:#183e47;color:white;border-radius:14px;padding:16px}
 #portal-content[inert]{opacity:.65}
 @media(max-width:680px){#hoa .columns{display:block}#hoa button,#hoa a{padding:10px 12px;font-size:12px}#hoa li span:first-of-type{order:3;width:100%}#hoa .hero button{display:flex;text-align:left}#hoa nav{margin-right:-4vw}#hoa nav button{margin-right:0}}
+#archive-view form{display:grid;grid-template-columns:1fr 1fr 1.5fr auto;gap:14px;align-items:end}
+#archive-view label{min-width:0;margin:0}
+#archive-view details{padding:16px 18px;border:1px solid var(--border);background:white;border-radius:14px;margin:10px 0}
+#archive-view summary{cursor:pointer;font-weight:600}
+#archive-view summary small{display:block;margin:5px 0 0 16px;color:var(--muted);font-weight:500}
+#archive-view details p{margin:10px 0;white-space:pre-wrap}
+#archive-view button:disabled{opacity:.45;cursor:default}
+@media(max-width:850px){#archive-view form{grid-template-columns:1fr 1fr}#archive-view label:last-of-type{grid-column:1/-1}}

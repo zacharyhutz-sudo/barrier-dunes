@@ -1,14 +1,23 @@
-# HOA portal pilot
+# HOA portal operations
 
-Build with the same public Supabase settings as the admin workspace. The route is /portal/ under the configured Astro base. Only the admin navigation links to it. Deploy the migration once, separately from the frontend build. The migration contains no association data.
+Use the public footer’s HOA Portal link or open /portal/. Board administration remains a separate site workspace. Build with the existing public Supabase configuration. Apply the database migrations in order and deploy portal-registration with the service credential kept on the server.
 
-The pilot recognizes active president and admin profiles. Owners require explicit bd_portal.memberships links to verified Auth UUIDs, independent of public.profiles.active. Never activate a board profile to enable owner access. Existing board tracking units and imported codes are independent.
+## Access and rollout
 
-There is no owner publishing operation, outbound mail, signup, invitation or voting operation. Drafts are visible to all portal administrators. Uploads accept PDFs up to 20 MB. A failed record save may leave an unreferenced private object. Preserve originals and handle all other formats in a separate archive. Never put exports, personal data, seed files or generated databases in the site or its build artifacts.
+- President accounts manage the property roster, original records, proxy register and sensitive exports. Active website administrators retain portal administration. Invited portal administrators receive no website privileges.
+- Board members read board announcements, events and documents and participate in board discussions. Property managers manage requests and post community announcements and events. Maintenance accounts see only explicitly assigned work. A text assignee alone grants no access.
+- Condo owners and rental managers must match the corresponding active unit contact. Each approved unit requires its own link. Rental managers can submit and follow their own requests and receive manager notices. Owners can opt into directory sharing, with separate email and phone controls.
+- Under Invitations, review pending and active grants. To change access, revoke the previous grant and issue a replacement. Only the president can revoke another active portal admin. Protect link exports as credentials, deliver each link privately, and delete the working copy after use. New links replace pending links for the same email and unit or staff position. The portal does not send invitations or announcements by email.
 
-Test with a local Playwright installation and Chromium using node tests/portal-browser.cjs. Set CHROMIUM_PATH if necessary. The test exercises the client with a simulated backend at two widths. Run tests/portal-access.sql only against an isolated seeded database. The browser test uses synthetic records.
+## Operations
 
-Before enabling homeowner access, reconcile identities, review unit relationships, validate legacy profile handling, preserve communication suppressions, confirm document audiences and test revocation. Reconcile original file hashes and historical records independently. Voting designations are informational only.
+Select Reports for filtered CSV downloads. The preview shows up to 100 records. Mailing addresses and service history are imported snapshots. Service requests shows current work. Marked read counts are explicit portal actions. Storage totals cover new portal uploads only.
+
+Open historical work orders carry the original reference and opening date. The archive stays unchanged. Use Requests → Unit needed to resolve missing matches. Assigning a unit does not expose historical information to current owners. Private notes are limited to operations staff. Shared updates and attachments are visible to assigned maintenance accounts and eligible requesters.
+
+Check the audience before posting a notice, discussion or event. Existing board content remains restricted. Repeated events are independent after creation. Calendar downloads include a reminder for supported calendar apps. Email and push delivery remain off. Do not infer voting approval from contact counts. Document migration remains paused.
+
+Run node --test tests/*.test.js and use Playwright with tests/portal-browser.cjs. The SQL tests in tests/portal-{invites,workflows,operations}.sql use temporary identities and must retain their rollback. Keep all exports, keys and source data out of the public repository.
 
 ## Offline staging
 

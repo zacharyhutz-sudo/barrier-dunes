@@ -139,7 +139,8 @@ export function propertyPanel(root,client,esc,admin,requests,onRefresh,initial='
       <h3>${esc(name)}</h3><p>${[email,phone].filter(Boolean).map(esc).join('<br>')||'No contact details'}</p>
       ${action('edit','Edit',id)}
       ${owner && (!voter || votes(current)>1)?action('vote','Set voting owner',id):''}
-      ${owner && email && !person.linked?action(held?'cancel':'hold',held?'Cancel hold':'Hold invitation',id):''}
+      ${person.linked?'<span class="tag">Linked account</span>':(owner||relationship==='Manager')&&email?`<button type="button" data-do="invite-contact" data-email="${esc(email)}" data-role="${owner?'owner':'rental'}" data-value="${esc(current.code)}">Invite to portal</button>`:''}
+      ${held?action('cancel','Cancel hold',id):''}
       ${owner?action('transfer','Transfer',id):''}
       ${action('end','Deactivate',id)}
       </article>`;
@@ -275,7 +276,7 @@ export function ownerProperties(units, requests, esc) {
   return '<h1>My properties</h1>'+cards.join('');
 }
 
-export async function accountPanel(root,client,esc,admin) {
+export async function accountPanel(root,client,esc,admin,directoryOnly=false) {
   root.textContent='Loading your profile…';
   try{
     const response=await client.rpc('bd_owner_profile');
@@ -293,21 +294,29 @@ export async function accountPanel(root,client,esc,admin) {
         <label>Mailing address<textarea name="mailing" maxlength="500">${esc(user.mailing)}</textarea></label>
         <label class="check"><input type="checkbox" name="updates" ${user.updates?'checked':''}>Receive community email updates when delivery opens</label>
         <label class="check"><input type="checkbox" name="listed" ${user.listed?'checked':''}>Share my name and unit with other owners</label>
+        <label class="check"><input type="checkbox" name="share_email" ${user.share_email?'checked':''}>Include my email when listed</label>
+        <label class="check"><input type="checkbox" name="share_phone" ${user.share_phone?'checked':''}>Include my phone when listed</label>
         <button class="primary">Save preferences</button>
         <span role="status"></span>
       </form>
       <h2>Owner directory</h2><div id="public-names"></div>`;
+    if(directoryOnly)root.innerHTML='<h1>Owner directory</h1><p>Only details shared by owners appear here. Manage your listing in Account.</p><label>Search<input id="directory-search" type="search" placeholder="Name, unit, phone or email"></label><div id="public-names"></div>';
     const showNames=rows=>{
       root.querySelector('#public-names').innerHTML=rows.map(row=>
-        `<p>${esc(row.name)} · ${esc(row.unit)}</p>`).join('')||'<p>No shared profiles yet.</p>';
+        `<article><strong>${esc(row.name)} · ${esc(row.unit)}</strong><p>${[row.phone,row.email].filter(Boolean).map(esc).join(' · ')}</p></article>`).join('')||'<p>No shared profiles yet.</p>';
     };
     showNames(directory);
+    if(directoryOnly){
+      root.querySelector('input').oninput=e=>showNames(directory.filter(r=>Object.values(r).join(' ').toLowerCase().includes(e.target.value.trim().toLowerCase())));
+      return;
+    }
     const form=root.querySelector('form');
     form.onsubmit=async event=>{
       event.preventDefault();
       event.stopPropagation();
       const changes=Object.fromEntries(new FormData(form));
       changes.updates=form.elements.namedItem('updates').checked;
+      changes.share_email=form.elements.share_email.checked;changes.share_phone=form.elements.share_phone.checked;
       changes.listed=form.elements.namedItem('listed').checked;
       changes.revision=revision;
       const status=form.querySelector('[role=status]');

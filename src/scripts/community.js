@@ -21,11 +21,11 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
     topic=null;
     remember('');
     root.innerHTML=heading('Discussions',button('new-topic','New discussion','','primary'))+
-      '<p class="quiet">Board preview</p><label>Find a discussion<input type="search" id="topic-search"></label><div id="topic-list"></div>';
+      '<p class="quiet">Replies are visible to the discussion audience.</p><label>Find a discussion<input type="search" id="topic-search"></label><div id="topic-list"></div>';
     const paint=()=>{
       const term=root.querySelector('#topic-search').value.toLowerCase().trim();
       root.querySelector('#topic-list').innerHTML=topics.filter(t=>(t.title+' '+t.body).toLowerCase().includes(term))
-        .map(t=>`<article><div class="line"><small>${stamp(t.updated_at)} · ${t.replies} replies</small>
+        .map(t=>`<article><div class="line"><small>${t.audience==='owners'?'Owners':'Board'} · ${stamp(t.updated_at)} · ${t.replies} replies</small>
         <span class="tag">${esc(t.status)}</span></div><h3>${esc(t.title)}</h3>${button('topic','Open discussion',t.id)}</article>`).join('')||
         '<p class="quiet">No matching discussions.</p>';
     };
@@ -42,13 +42,14 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
     remember(id);
     root.innerHTML=heading(esc(item.title),button('back','All discussions'))+
       `<article><span class="tag">${esc(item.status)}</span><p>${esc(item.body)}</p>
-        <details class="workflow-details"><summary>Moderate discussion</summary>
+        ${button('notify',item.muted?'Resume notifications':'Mute notifications')}
+        ${state.board?`<details class="workflow-details"><summary>Moderate discussion</summary>
           ${item.status!=='Open'?button('topic-status','Reopen','Open'):''}
           ${item.status!=='Locked'?button('topic-status','Lock replies','Locked'):''}
           ${item.status!=='Hidden'?button('topic-status','Hide discussion','Hidden'):''}
-        </details></article>
-        <section><h2>Replies</h2>${replies.map(r=>`<article><small>${r.mine?'You':'Board member'} · ${stamp(r.created_at)}${r.hidden?' · Hidden':''}</small>
-          <p>${esc(r.body)}</p>${button(r.hidden?'restore-reply':'hide-reply',r.hidden?'Restore reply':'Hide reply',r.id)}</article>`).join('')||'<p class="quiet">No replies yet.</p>'}
+        </details>`:''}</article>
+        <section><h2>Replies</h2>${replies.map(r=>`<article><small>${r.mine?'You':'Participant'} · ${stamp(r.created_at)}${r.hidden?' · Hidden':''}</small>
+          <p>${esc(r.body)}</p>${state.board?button(r.hidden?'restore-reply':'hide-reply',r.hidden?'Restore reply':'Hide reply',r.id):''}</article>`).join('')||'<p class="quiet">No replies yet.</p>'}
           ${item.status==='Open'?`<form data-community="reply">${box('Reply','body',4000)}<button class="primary">Post reply</button></form>`:''}
         </section>`;
   }
@@ -114,9 +115,11 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
     run(async()=>{
       switch(action){
         case 'back':return list();
+        case 'notify':return save('bd_topic_notifications',{topic_id:topic.id,enabled:!!topic.muted},topic.muted?'Notifications resumed.':'Discussion muted.');
         case 'topic':return showTopic(value);
         case 'new-topic':
           root.innerHTML=heading('New discussion')+`<form data-community="topic">${field('Title','title',120)}
+            <label>Audience<select name="audience">${state.board||state.member?'<option value="board">Board only</option>':''}${state.board||state.units.length?'<option value="owners">All owners and board admins</option>':''}</select></label>
             ${box('Message','body',6000)}${buttons('Start discussion')}</form>`;
           break;
         case 'topic-status':return submit('topic_status',{id:topic.id,status:value,previous:topic.status},'Discussion updated.');

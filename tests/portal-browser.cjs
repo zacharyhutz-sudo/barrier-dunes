@@ -15,13 +15,14 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const archive=fs.readFileSync('src/scripts/hoaArchive.js','utf8').replaceAll('export ','');
  const properties=fs.readFileSync('src/scripts/properties.js','utf8').replaceAll('export ','');
  const communications=fs.readFileSync('src/scripts/communications.js','utf8').replaceAll('export ','');
- const workflows=fs.readFileSync('src/scripts/workflows.js','utf8').replaceAll('export ','');
+ const operations=fs.readFileSync('src/scripts/operations.js','utf8').replaceAll('export ','');
+ const workflows=fs.readFileSync('src/scripts/workflows.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const community=fs.readFileSync('src/scripts/community.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
- const invitations=fs.readFileSync('src/scripts/invitations.js','utf8').replaceAll('export ','');
+ const invitations=fs.readFileSync('src/scripts/invitations.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const portal=fs.readFileSync('src/scripts/portal.js','utf8').replace(/^import .*;/gm,'').replace('export function','function');
- await p.addScriptTag({content:invitations+'\n'+properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
+ await p.addScriptTag({content:operations+'\n'+invitations+'\n'+properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
  await p.evaluate(board=>{
- const state={board,units:board?[]:['PS111'],review:board?[{code:'PS111',owner_rows:1,manager_rows:0,voting_labels:1}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'PS111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
+ const state={board,summary:board?{owners:0,pending:0,bytes:0,listed:0,activity:[]}:null,units:board?[]:['PS111'],review:board?[{code:'PS111',owner_rows:1,manager_rows:0,voting_labels:1}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'PS111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
  const updates={notices:[],groups:{board:{contacts:2},'unit:PS111':{contacts:1,units:1}},feed:[{item_type:'request',item_id:'r',stamp:new Date().toISOString(),unread:true,title:'Drain',body:'Open'}]};
  const discussion={president:board,topics:[],polls:[],proxies:[]};
  const details={updates:[],files:[]};
@@ -39,6 +40,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    return {data:{token:'a'.repeat(64)}};
  }
  if(name==='bd_community')return {data:discussion};
+ if(name==='bd_report')return {data:[{unit:'PS111',name:'=TEST',relationship:'Owner',email:'demo@example.invalid'}]};
+ if(name==='bd_topic_notifications'){discussion.topics[0].muted=!args.enabled;return {data:null}}
  if(name==='bd_topic')return {data:[]};
  if(name==='bd_launch_review')return {data:{units:199,owner_accounts:0,library_files:1,request_files:1,unassigned_files:0,voting_review:1,archive:{files:2312}}};
  if(name==='bd_community_work'){
@@ -105,6 +108,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.locator('.hero').waitFor();await fit();
  if(board){
+   await p.locator('.ops-metrics [data-value="Reports"]').first().click();
+   await p.selectOption('#reports select','contacts');
+   await p.locator('#reports td').first().waitFor();await fit();
+   const report=p.waitForEvent('download');
+   await click('Export CSV');
+   assert(fs.readFileSync(await (await report).path(),'utf8').includes("'=TEST"));
+   await click('Home');
    await click('Invite someone');
    await p.fill('[name=email]','owner@example.invalid');
    await p.fill('[name=unit]','ps111');
@@ -117,7 +127,21 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    await click('Create invite link');
    await p.locator('[readonly]').waitFor();
    assert.deepEqual(await p.evaluate(()=>window.invitePayload),{access:'admin',email:'owner@example.invalid'});
- }else assert.equal(await p.getByText('Invite someone').count(),0);
+   await p.getByText('Invite multiple owners').click();
+   await click('Load unregistered owners');
+   p.once('dialog',dialog=>dialog.accept());
+   await click('Create owner links');
+   await p.getByText(/1 of 1 links ready/).waitFor();await fit();
+   assert.equal(await p.locator('#results input').count(),1);
+ }else {
+   assert.equal(await p.getByText('Invite someone').count(),0);
+   await click('Directory');await p.locator('#directory-search').fill('test');await fit();
+   await click('Discussions');await click('New discussion');
+   assert.equal(await p.inputValue('[name=audience]'),'owners');
+   await p.fill('[name=title]','Community thread');await p.fill('[name=body]','Owner post');await click('Start discussion');
+   await click('Open discussion');await click('Mute notifications');await p.getByText('Resume notifications').waitFor();
+   assert.equal(await p.getByText('Moderate discussion').count(),0);
+ }
  await click('Requests');assert.equal(await p.locator('img').count(),0);
  if(board){
  await click('Board tools');await click('Properties');
@@ -145,9 +169,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await click('Open request');await p.getByText('Manage request',{exact:true}).click();
  await p.selectOption('[name=status]','Resolved');await click('Save request');
  await p.locator('#workflows .tag').getByText('Resolved').waitFor();
- await click('Calendar');await click('New event');
+ await click('Calendar');await click('New event');await p.selectOption('[name=audience]','owners');await p.fill('[name=repeat]','3');
  await p.fill('input[name=title]','Fixture meeting');await p.fill('[name=when]','2031-07-03T14:30');await click('Save event');
  await p.getByRole('heading',{name:'Fixture meeting'}).waitFor();await fit();
+ const calendar=p.waitForEvent('download');await click('Add to calendar');
+ assert(fs.readFileSync(await (await calendar).path(),'utf8').includes('BEGIN:VALARM'));
  await click('Library');await click('Upload PDF');
  await p.fill('[name=title]','Fixture minutes');await p.selectOption('[name=category]','Meeting minutes');
  await p.locator('[name=file]').setInputFiles({name:'minutes.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});

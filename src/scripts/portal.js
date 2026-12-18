@@ -1,3 +1,4 @@
+import { dashboard, reportPanel } from './operations.js';
 import { invitePanel, joinPortal } from './invitations.js';
 import { workflowsPanel } from './workflows.js';
 import { communityPanel } from './community.js';
@@ -49,6 +50,7 @@ export function startPortal(client){
       return;
     }
     const next=response.data;
+    next.ops??=next.board;
     next.communications=communications.data;
     clearTimeout(noticeTimer);
     const upcoming=(communications.data?.notices||[]).filter(n=>n.scheduled).map(n=>Date.parse(n.publish_at)).filter(Number.isFinite);
@@ -61,9 +63,9 @@ export function startPortal(client){
         }else run(load);
       },Math.min(delay,2147483647));
     }
-    if(next.board){
+    if(next.board||next.member||next.units.length){
       const [access,community]=await Promise.all([
-        client.rpc('bd_archive_enabled'),client.rpc('bd_community')
+        next.board?client.rpc('bd_archive_enabled'):{data:false},client.rpc('bd_community')
       ]);
       if(id!==generation)return;
       next.archive=access.data===true;
@@ -84,9 +86,15 @@ export function startPortal(client){
   }
   function render(){
     const {board,entries,requests,units}=data;
-    const tabs=['Home','Announcements','Calendar','Library','Requests'];
+    const tabs=['Home'];
+    if(data.ops||units.length||data.member||data.rentals?.length)tabs.push('Announcements');
+    if(data.ops||units.length||data.member)tabs.push('Calendar');
+    if(board||units.length||data.member)tabs.push('Library');
+    if(data.ops||units.length||data.rentals?.length||data.tech)tabs.push('Requests');
+    if(!board&&(units.length||data.member))tabs.push('Discussions');
     const communityPages=['Discussions','Surveys','Proxy register','Launch review'];
-    const tools=board?['Invitations','Discussions','Surveys','Unit review']:[];
+    const tools=board?['Reports','Invitations','Discussions','Surveys','Unit review']:[];
+    if(data.ops&&!board)tabs.push('Unit review');
     if(data.archive)tools.unshift('Properties','Archive');
     if(data.community?.president)tools.push('Proxy register','Launch review');
     const unread=data.communications?.feed.filter(item=>item.unread).length||0;
@@ -94,29 +102,34 @@ export function startPortal(client){
     const notifications=button('page',unread?'Notifications ('+unread+')':'Notifications','Notifications');
     if(units.length){
       tabs.splice(1,0,'My properties');
-      tabs.push('Account');
+      tabs.push('Directory','Account');
     }
     if(page!=='Notifications'&&![...tabs,...tools].includes(page))page='Home';
     const kind=Object.keys(categories).find(k=>categories[k]===page);
     const open=requests.filter(r=>r.status!=='Resolved');
     let body='';
     if(page==='Home'){
-      body=`<div class="hero"><small>Barrier Dunes · Cape San Blas</small><h1>${board?'Board workspace':'Welcome home'}</h1>
-        <p>${board?'Private preview · Homeowner delivery paused':units.map(esc).join(' · ')}</p>
-        ${button('page',open.length+' open request'+(open.length===1?'':'s'),'Requests')}
+      body=`<div class="hero"><small>Barrier Dunes · Cape San Blas</small><h1>${board?'Board workspace':data.ops?'Property management':data.tech?'Assigned work':data.member?'Board member':'Welcome home'}</h1>
+        <p>${data.ops?'Portal updates enabled · Email paused':[...units,...(data.rentals||[])].map(esc).join(' · ')}</p>
+        ${tabs.includes('Requests')?button('page',open.length+' open request'+(open.length===1?'':'s'),'Requests'):''}
         ${board?button('page','Invite someone','Invitations'):''}
         ${board?button('page',(data.review||[]).filter(u=>u.voting_labels!==1).length+' voting designations to review','Unit review'):''}</div>
+      ${data.ops?dashboard(data,esc,date):''}
       <div class="columns"><section><h2>Latest updates</h2>${[...latest.map(n=>({...n,kind:'notice',created_at:n.stamp})),...entries.filter(e=>e.kind==='notice'&&e.audience!=='draft'&&!data.communications?.notices.some(n=>n.id===e.id))].slice(0,3).map(n=>`<article><small>${date(n.created_at,true)} ET</small><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`).join('')||empty('No announcements yet.')}</section>
       <section><h2>Upcoming events</h2>${entries.filter(e=>e.starts_at&&!e.archived&&Date.parse(e.starts_at)>=Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)).slice(0,3).map(entry).join('')||empty('No upcoming events.')}</section></div>`;
-    }else if(page==='Notifications'||(page==='Announcements'&&board)){
+    }else if(page==='Reports'&&board){
+      body='<section id="reports"></section>';
+    }else if(page==='Announcements'&&!data.ops){
+      body='<h1>Announcements</h1>'+ (latest.map(n=>entry({...n,kind:'notice',created_at:n.stamp})).join('')||empty('No announcements yet.'));
+    }else if(page==='Notifications'||(page==='Announcements'&&data.ops)){
       body=data.communications?'<section id="communications"></section>':empty('Unable to load communications. Refresh to retry.');
     }else if(['Calendar','Library','Requests'].includes(page)){
       body='<section id="workflows"></section>';
-    }else if(communityPages.includes(page)&&board){
+    }else if(communityPages.includes(page)&&(board||page==='Discussions')){
       body='<section id="community-workspace"></section>';
     }else if(page==='Properties' && data.archive){
       body='<section id="properties"></section>';
-    }else if(page==='Account' && units.length){
+    }else if(['Account','Directory'].includes(page) && units.length){
       body='<section id="account"></section>';
     }else if(page==='My properties' && units.length){
       body=ownerProperties(units,requests,esc);
@@ -124,19 +137,21 @@ export function startPortal(client){
       body=archiveMarkup;
     }else if(page==='Invitations'&&board){
       body='<section id="invitations"></section>';
-    }else if(page==='Unit review'&&board){
-      body=`<h1>Unit review</h1><p>Counts reflect imported group labels. Voting eligibility requires separate approval.</p>
+    }else if(page==='Unit review'&&data.ops){
+      body=`<h1>Unit review</h1><p>Counts reflect current property relationships. Voting eligibility requires separate approval.</p>
       <label>Find a unit<input type="search" id="find-unit" placeholder="Unit code"></label><ul id="rows">${review()}</ul>`;
     }else{
       const list=entries.filter(e=>e.kind===kind&&!e.archived);
       body=`<h1>${esc(page)}</h1>${list.map(entry).join('')||empty('Nothing here yet.')}`;
     }
     const navButton=t=>`<button data-do="page" data-value="${t}" aria-current="${t===page?'page':'false'}">${t}</button>`;
-    content.innerHTML=`<div class="line"><strong>${board?'HOA portal':'Owner portal'}</strong><div>${notifications}${button('refresh','Refresh')}${button('logout','Sign out')}</div></div>
+    content.innerHTML=`<div class="line"><strong>${board||!units.length?'HOA portal':'Owner portal'}</strong><div>${notifications}${button('refresh','Refresh')}${button('logout','Sign out')}</div></div>
     <nav aria-label="Portal">${tabs.map(navButton).join('')}${tools.length?`<button data-do="tools" aria-controls="board-tools" aria-expanded="${boardToolsOpen||tools.includes(page)}">Board tools</button>`:''}</nav>
     ${tools.length?`<nav id="board-tools" aria-label="Board tools" ${boardToolsOpen||tools.includes(page)?'':'hidden'}>${tools.map(navButton).join('')}</nav>`:''}${body}`;
+    const reports=content.querySelector('#reports');
+    if(reports)reportPanel(reports,client,data,esc);
     const invites=content.querySelector('#invitations');
-    if(invites)invitePanel(invites,client,data.review||[],esc,run,fail);
+    if(invites)invitePanel(invites,client,data.review||[],esc,run,fail,panelSelection,data.archive);
     const remember=id=>{panelSelection=id?{id}:null};
     const workflows=shell.querySelector('#workflows');
     if(workflows)workflowsPanel(workflows,client,data,esc,page,load,alert,panelSelection,remember);
@@ -150,7 +165,7 @@ export function startPortal(client){
       initialUnit='';
     }
     const account=shell.querySelector('#account');
-    if(account)accountPanel(account,client,esc,shell.dataset.admin);
+    if(account)accountPanel(account,client,esc,shell.dataset.admin,page==='Directory');
     const archive=shell.querySelector('#archive-view');
     if(archive)archiveView(client,archive,esc);
     shell.querySelector('#find-unit')?.addEventListener('input',e=>{shell.querySelector('#rows').innerHTML=review(e.target.value)});
@@ -181,15 +196,22 @@ export function startPortal(client){
       if(action==='logout'){clear();const {error}=await client.auth.signOut({scope:'local'});if(error)fail('Sign-out failed. Close this browser session.');return}
       if(action==='refresh')return load();
       if(!data)return;
+      if(action==='invite-contact'&&data.board){
+        page='Invitations';
+        panelSelection={unit:value,email:b.dataset.email,access:b.dataset.role};
+        render();
+        shell.querySelector('#invitations')?.scrollIntoView({block:'start'});
+        return;
+      }
       if(action==='request-unit' && data.units.includes(value)){
         page='Requests';
         panelSelection={unit:value};
         render();
         return;
       }
-      if(action==='page'){
-        page=value;
-        panelSelection=null;
+      if(action==='page'||action==='ticket'){
+        page=action==='ticket'?'Requests':value;
+        panelSelection=action==='ticket'?{id:value}:b.dataset.filter?{filter:b.dataset.filter}:null;
         render();
         shell.querySelector('[aria-current="page"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
         return;
@@ -206,6 +228,10 @@ export function startPortal(client){
     if(event==='SIGNED_OUT'||(viewer&&session?.user.id!==viewer))clear();
   });
   window.addEventListener('pageshow',e=>{if(e.persisted){clear();run(load)}});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState!=='visible'||!data||busy)return;
+    if(['Home','Notifications','Announcements'].includes(page)&&!content.querySelector('form,[inert]'))run(load);
+  });
   const token=new URLSearchParams(location.hash.slice(1)).get('invite');
   if(token!==null)joinPortal(content,client,token,run,fail,load);
   else run(load);

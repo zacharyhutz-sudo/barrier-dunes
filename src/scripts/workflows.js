@@ -1,3 +1,16 @@
+import { overdue } from './operations.js';
+function calendarFile(item){
+  const utc=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');
+  const clean=value=>String(value||'').replaceAll('\\','\\\\').replace(/\r?\n|\r/g,'\\n').replace(/[,;]/g,'\\$&');
+  const start=Date.parse(item.starts_at);
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Barrier Dunes//HOA//EN','BEGIN:VEVENT',
+    'UID:'+item.id+'@barrierdunes.org','DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(start),
+    'SUMMARY:'+clean(item.title),'DESCRIPTION:'+clean(item.body),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY',
+    'DESCRIPTION:Upcoming HOA event','END:VALARM','END:VEVENT','END:VCALENDAR',''];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}));
+  a.download='Barrier-Dunes.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
 const documentCategories = ['General','Governing documents','Meeting minutes','Forms','Financial reports'];
 const requestKinds = ['Maintenance','Architectural'];
 const requestStatuses = ['Open','In progress','Resolved'];
@@ -52,7 +65,8 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
   const documents=page==='Library';
   const requestsPage=page==='Requests';
   const entries=state.entries.filter(entry=>entry.kind===(documents?'document':'event'));
-  const allowedUnits=state.board?(state.review||[]).map(unit=>unit.code):state.units;
+  const canEdit=state.board||(!documents&&state.ops);
+  const allowedUnits=state.ops?(state.review||[]).map(unit=>unit.code):[...state.units,...(state.rentals||[])];
   let active=null, requestFiles=[], pendingFile=null;
   const heading=(title,actions='')=>`<div class="line"><h1>${title}</h1><div>${actions}</div></div>`;
   const nextRequest=(id,notice)=>{remember(id);return refresh().then(()=>message(notice))};
@@ -61,11 +75,11 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
   function resources() {
     active=null;
     pendingFile=null;
-    const visible=state.board?entries:entries.filter(entry=>!entry.archived);
-    root.innerHTML=heading(page,state.board?button('resource-new',documents?'Upload PDF':'New event','','primary'):'')+
+    const visible=canEdit?entries:entries.filter(entry=>!entry.archived);
+    root.innerHTML=heading(page,canEdit?button('resource-new',documents?'Upload PDF':'New event','','primary'):'')+
       `<div class="property-tools"><label>Search<input id="workflow-search" type="search"></label>
       ${documents?`<label>Category<select id="document-category">${options(['All categories',...documentCategories])}</select></label>`:''}
-      ${state.board?'<label>Show<select id="resource-view"><option>Current</option><option>Archived</option></select></label>':''}</div>
+      ${canEdit?'<label>Show<select id="resource-view"><option>Current</option><option>Archived</option></select></label>':''}</div>
       <div id="workflow-list"></div>`;
     const paint=()=>{
       const query=root.querySelector('#workflow-search').value.trim().toLowerCase();
@@ -77,10 +91,10 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
       if(!documents)list.sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
       root.querySelector('#workflow-list').innerHTML=list.map(e=>`<article>
         <div class="line"><small>${documents?esc(e.category||'General'):dateTime.format(new Date(e.starts_at))+' ET'}</small>
-        ${state.board?`<span class="tag">${esc(e.audience==='owners'?'Owners':e.audience==='draft'?'Draft':'Board only')}</span>`:''}</div>
+        ${canEdit?`<span class="tag">${esc(e.audience==='owners'?'Owners':e.audience==='draft'?'Draft':'Board only')}</span>`:''}</div>
         <h3>${esc(e.title)}</h3><p>${esc(e.body)}</p>
-        ${documents?button('pdf','Download PDF',e.id):''}
-        ${state.board&&e.audience!=='owners'?button('resource-edit','Edit',e.id):''}
+        ${documents?button('pdf','Download PDF',e.id):button('ics','Add to calendar',e.id)}
+        ${canEdit&&(!documents||e.audience!=='owners')?button('resource-edit','Edit',e.id):''}
         </article>`).join('')||`<p class="quiet">${documents?'No matching documents.':'No matching events.'}</p>`;
     };
     root.oninput=paint;
@@ -105,7 +119,8 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
              ${item.id?'':'<label>PDF · up to 20 MB<input name="file" type="file" accept="application/pdf" required></label>'}`
           : `<label>Start time · Eastern<input name="when" required type="datetime-local" value="${esc(when)}"></label>`}
         <label>${documents?'Description':'Event details and location'}<textarea name="body" rows="5" maxlength="6000">${esc(item.body)}</textarea></label>
-        <label>Visibility<select name="audience"><option value="draft">Draft</option><option value="board" ${item.audience==='board'?'selected':''}>Board only</option></select></label>
+        <label>Visibility<select name="audience"><option value="draft">Draft</option>${state.board?`<option value="board" ${item.audience==='board'?'selected':''}>Board only</option>`:''}${documents?'':`<option value="owners" ${item.audience==='owners'?'selected':''}>All owners</option>`}</select></label>
+        ${documents||item.id?'':'<div class="property-tools"><label>Occurrences<input type="number" min="1" max="12" value="1" name="repeat"></label><label>Repeat interval<select name="frequency"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label></div><p>Each occurrence can be edited separately.</p>'}
         ${item.id?`<label>Listing<select name="archived"><option value="false">Current</option><option value="true" ${item.archived?'selected':''}>Archived</option></select></label>`:''}
         <button class="primary">Save ${documents?'document':'event'}</button>
       </form>`;
@@ -115,21 +130,26 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
     remember('');
     active=null;
     root.innerHTML=heading('Requests',allowedUnits.length?button('request-new','New request','','primary'):'')+
-      `<div class="property-tools"><label>Search<input type="search" id="workflow-search" placeholder="Unit or title"></label>
+      `<div class="property-tools"><label>Search<input type="search" id="workflow-search" placeholder="Unit, number, assignee or title"></label>
       <label>Type<select id="request-kind">${options(['All types',...requestKinds])}</select></label>
-      <label>Status<select id="request-status">${options(['All statuses',...requestStatuses])}</select></label></div>
+      <label>Status<select id="request-status">${options(['All statuses',...requestStatuses])}</select></label>
+      ${state.ops?`<label>Queue<select id="queue">${options(['All requests','Overdue','Unassigned','Unit needed','Imported','Urgent'],selection?.filter)}</select></label>`:''}</div>
       <div id="workflow-list"></div>`;
     const paint=()=>{
       const query=root.querySelector('#workflow-search').value.trim().toLowerCase();
       const kind=root.querySelector('#request-kind').value;
       const status=root.querySelector('#request-status').value;
+      const queue=root.querySelector('#queue')?.value;
       root.querySelector('#workflow-list').innerHTML=state.requests.filter(r=>
+        (!queue||queue==='All requests'||(queue==='Imported'&&r.legacy_no)||(r.status!=='Resolved'&&
+         ((queue==='Overdue'&&overdue(r))||(queue==='Unassigned'&&!r.technician&&!r.assigned_to)||
+         (queue==='Unit needed'&&!r.unit)||(queue==='Urgent'&&r.priority==='Urgent')))) &&
         (kind==='All types'||kind===(r.kind||'Maintenance')) &&
         (status==='All statuses'||status===r.status) &&
-        (r.title+' '+r.unit).toLowerCase().includes(query)
-      ).map(r=>`<article><div class="line"><small>${esc(r.unit)} · ${esc(r.kind||'Maintenance')}</small>
+        [r.title,r.unit,r.assigned_to,r.legacy_no,state.technicians?.find(t=>t.id===r.technician)?.name].join(' ').toLowerCase().includes(query)
+      ).map(r=>`<article><div class="line"><small>${esc(r.unit||'Unit needed')} ${r.legacy_no?'· #'+esc(r.legacy_no):''} · ${esc(r.kind||'Maintenance')}</small>
         <span class="tag ${r.priority==='Urgent'?'flag':''}">${esc(r.status)}${r.priority==='Urgent'?' · Urgent':''}</span></div>
-        <h3>${esc(r.title)}</h3>${button('request-open','Open request',r.id)}</article>`).join('')||
+        <h3>${esc(r.title)}</h3><p>${esc(r.assigned_to||state.technicians?.find(t=>t.id===r.technician)?.name)} ${overdue(r)?'<strong>Overdue</strong>':''} ${esc(r.due_on)}</p>${button('request-open','Open request',r.id)}</article>`).join('')||
         '<p class="quiet">No matching requests.</p>';
     };
     root.oninput=paint;
@@ -159,25 +179,28 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
     root.oninput=null;
     root.innerHTML=heading(esc(item.title),button('back','All requests'))+
       `<article><div class="line"><small>${esc(item.unit)} · ${esc(item.kind||'Maintenance')}</small><span class="tag">${esc(item.status)}</span></div>
+        ${item.legacy_no?`<p>Condo Control #${esc(item.legacy_no)} · Opened ${esc(item.original_date)} · Staff only</p>`:''}
         <p>${esc(item.body)}</p>${item.decision?`<p><strong>Decision</strong> ${esc(item.decision)}</p>`:''}
         ${item.due_on?`<p><strong>Target date</strong> ${esc(item.due_on)}</p>`:''}
         ${item.assigned_to?`<p><strong>Assigned to</strong> ${esc(item.assigned_to)}</p>`:''}
       </article>
-      ${state.board?`<details class="workflow-details"><summary>Manage request</summary>
+      ${state.ops?`<details class="workflow-details"><summary>Manage request</summary>
         <form data-workflow="manage">
+          ${!item.unit?`<label>Match unit<select name="unit"><option value="">Pending review</option>${options(allowedUnits)}</select></label>`:''}
+          <label>Maintenance account<select name="technician"><option value="">No account assigned</option>${(state.technicians||[]).map(t=>`<option value="${esc(t.id)}" ${t.id===item.technician?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
           <div class="property-tools"><label>Status<select name="status">${options(requestStatuses,item.status)}</select></label>
           <label>Priority<select name="priority">${options(['Normal','Urgent'],item.priority)}</select></label></div>
           <div class="property-tools"><label>Assigned to<input name="assigned_to" maxlength="100" value="${esc(item.assigned_to)}"></label>
           <label>Target date<input type="date" name="due_on" value="${esc(item.due_on)}"></label></div>
           ${item.kind==='Architectural'?`<label>Decision<select name="decision"><option value="">Pending</option>${options(['Approved','Changes requested','Declined'],item.decision)}</select></label>`:''}
-          <label>Update for requester<textarea name="body" maxlength="4000" rows="3"></textarea></label>
+          <label>${item.legacy_no?'Shared staff update':'Update for requester'}<textarea name="body" maxlength="4000" rows="3"></textarea></label>
           <button class="primary">Save request</button>
-        </form></details>`:''}
+        </form><form data-workflow="internal"><label>Private note · admins and property managers only<textarea name="body" required maxlength="4000"></textarea></label><button>Save private note</button></form></details>`:''}
       <section><h2>Files</h2>${requestFiles.map(f=>button('request-file',f.filename,f.object_key)).join('')||'<p class="quiet">No files attached.</p>'}
         <form data-workflow="attach"><label>Photo or PDF · up to 20 MB<input name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></label>
         <button>Attach file</button></form></section>
       <section><h2>Updates</h2>
-        ${detail.updates.map(update=>`<article><small>${update.board?'Board':'Requester'} · ${dateTime.format(new Date(update.created_at))} ET</small><p>${esc(update.body)}</p></article>`).join('')}
+        ${detail.updates.map(update=>`<article class="${update.internal?'internal':''}"><small>${update.internal?'Private note':update.board?'Management':'Participant'} · ${dateTime.format(new Date(update.created_at))} ET</small><p>${esc(update.body)}</p></article>`).join('')}
         <form data-workflow="comment"><label>Add an update<textarea name="body" maxlength="4000" required rows="3"></textarea></label><button>Post update</button></form>
       </section>`;
   }
@@ -197,6 +220,7 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
       if(action==='back')return requestsPage?requests():resources();
       if(action==='resource-new')return resourceForm({});
       if(action==='resource-edit')return resourceForm(entries.find(e=>e.id===value));
+      if(action==='ics')return calendarFile(entries.find(e=>e.id===value));
       if(action==='pdf'){
         const item=entries.find(e=>e.id===value);
         return download('bd-hoa-private',item.object_key,item.title+'.pdf');

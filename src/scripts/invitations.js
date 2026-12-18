@@ -1,36 +1,56 @@
-export function invitePanel(root, client, units, esc, run, fail) {
+import { downloadRows } from './operations.js';
+const accessNames={owner:'Condo owner',rental:'Rental manager',member:'Board member',tech:'Maintenance staff',manager:'Property manager',admin:'Portal admin'};
+export function invitePanel(root, client, units, esc, run, fail, preset, president) {
   root.innerHTML = `<h1>Portal invitations</h1><div class="columns"><section>
     <form>
       <label>Email<input type="email" name="email" autocomplete="off" maxlength="254" required></label>
-      <label>Access<select name="access"><option value="owner">Condo owner</option><option value="admin">Portal admin</option></select></label>
+      <label>Access<select name="access">${Object.entries(accessNames).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label>
       <label id="unit-choice">Unit<input name="unit" list="unit-codes" placeholder="Search by unit code" autocomplete="off" required></label>
       <datalist id="unit-codes">${units.map(u=>`<option value="${esc(u.code)}"></option>`).join('')}</datalist>
       <p id="access-note"></p>
       <button class="primary">Create invite link</button>
     </form>
     <article hidden><h3>Link ready</h3><p></p><input readonly aria-label="Private invite link"><button type="button">Copy link</button></article>
-    </section><section><h2>Invitations &amp; access</h2><p>Creating a new link for the same email and access replaces the pending link.</p><div id="access-list" aria-live="polite"></div></section></div>`;
+    <details class="workflow-details"><summary>Invite multiple owners</summary>
+      <form id="bulk">${president?'<button type="button" id="fill-roster">Load unregistered owners</button>':''}<label>One unit and email per line<textarea name="rows" required rows="6" placeholder="PS111, owner@example.com"></textarea></label>
+      <p>Only matching owner records qualify. New links replace pending links. Download the results before leaving and share each link individually.</p>
+      <button>Create owner links</button></form>
+      <p role="status"></p><button type="button" hidden id="export-links">Download private link CSV</button>
+      <div id="results"></div>
+    </details>
+    </section><section><h2>Invitations &amp; access</h2><p>Creating a new link for the same email and access replaces the pending link.</p><label>Find an account<input type="search" id="access-search" placeholder="Email, role or unit"></label><div id="access-list"  aria-live="polite"></div></section></div>`;
   const form=root.querySelector('form'), {access,unit}=form.elements;
   const result=root.querySelector('article'), copy=result.querySelector('button'), field=result.querySelector('input');
   const list=root.querySelector('#access-list');
   function reset(){ result.hidden=true; field.value=''; copy.textContent='Copy link' }
   form.oninput=reset;
   function describe(){
-    const admin=access.value==='admin';
-    unit.disabled=admin;
-    root.querySelector('#unit-choice').hidden=admin;
-    root.querySelector('#access-note').textContent=admin
-      ? 'Can manage portal content, see all service requests and invite other admins. Website administration and president tools stay separate.'
-      : 'Use the owner email on the unit roster. Owners see community updates, their approved units and their own requests.';
+    unit.disabled=!['owner','rental'].includes(access.value);
+    root.querySelector('#unit-choice').hidden=unit.disabled;
+    root.querySelector('#access-note').textContent={
+      admin:'Manage portal content, see all requests and invite other admins. Website and president tools stay separate.',
+      owner:'Must match an owner on the unit roster. Community updates, approved units and personal requests.',
+      rental:'Must match a manager on the roster. Manager notices and personal requests for approved units.',
+      tech:'Only assigned work orders, attachments and shared updates.',
+      member:'Board notices, calendar, library and discussions. No administration.',
+      manager:'Manage work orders, view unit counts and publish owner notices and events. No access to board discussions or account administration.'
+    }[access.value];
+  }
+  if(preset?.email){
+    form.elements.email.value=preset.email;
+    access.value=preset.access;
+    unit.value=preset.unit;
   }
   access.onchange=describe;
   describe();
+  const search=root.querySelector('#access-search');
+  search.oninput=()=>{for(const row of list.children)row.hidden=!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase())};
   async function refresh(){
     const {data,error}=await client.rpc('bd_invites',{op:'list'});
     if(error){list.textContent='Unable to load access. Refresh to retry.';return}
-    list.innerHTML=data.map(i=>`<article><small>${i.unit?'Owner · '+esc(i.unit):'Portal admin'}</small>
+    list.innerHTML=data.map(i=>`<article><small>${esc(accessNames[i.access]||'Owner')}${i.unit?' · '+esc(i.unit):''}</small>
       <p>${esc(i.email)}</p><div class="line">${i.active?'Active':'Expires '+esc(new Date(i.expires).toLocaleDateString())}
-      ${i.locked?'':`<button data-revoke="${esc(i.id)}">${i.active?'Remove access':'Cancel link'}</button>`}</div></article>`).join('')||'<p>No invitations yet.</p>';
+      ${i.locked?'':`<button data-revoke="${esc(i.id)}">${i.active?'Remove access':'Cancel link'}</button>`}</div></article>`).join('')||'<p>No invitations yet.</p>';search.oninput();
   }
   list.onclick=e=>{
     const b=e.target.closest('[data-revoke]');
@@ -50,11 +70,49 @@ export function invitePanel(root, client, units, esc, run, fail) {
     run(async()=>{
       reset();
       const {data,error}=await client.rpc('bd_invites',{op:'create',p});
-      if(error)fail(error.message==='Owner mismatch'?'No unlinked owner matches this email and unit. Check the property roster.':'Could not create this invite. Check the email and existing permissions.');
+      if(error)fail(error.message==='Owner mismatch'?'No unlinked roster contact matches this email and unit. Check the property roster.':'Could not create this invite. Check the email and existing permissions.');
       field.value=location.origin+location.pathname+'#invite='+data.token;
       result.querySelector('p').textContent='Send privately to '+p.email+' only. Anyone with this link and email could register. Single use, expires in 7 days.';
       result.hidden=false;
       result.scrollIntoView({block:'nearest'});
+      await refresh();
+    });
+  };
+  const bulk=root.querySelector('#bulk'),output=root.querySelector('#results'),download=root.querySelector('#export-links'),progress=root.querySelector('details [role=status]');
+  const fill=root.querySelector('#fill-roster');
+  if(fill)fill.onclick=()=>run(async()=>{
+    const {data,error}=await client.rpc('bd_report',{report:'contacts'});
+    if(error)fail('Could not load the roster.');
+    const rows=data.filter(r=>r.relationship==='Owner'&&!r.registered&&r.email?.includes('@')&&!/[,;\s]/.test(r.email.trim()));
+    bulk.elements.rows.value=[...new Set(rows.map(r=>r.unit+', '+r.email.trim().toLowerCase()))].join('\n');
+    progress.textContent='Review these addresses before creating links. Owners without an email are omitted.';
+  });
+  bulk.onsubmit=e=>{
+    e.preventDefault();
+    const lines=bulk.elements.rows.value.trim().split(/\r?\n/).filter(l=>l.trim());
+    const inputs=lines.map(line=>line.trim().split(/[,;\s]+/));
+    if(!inputs.length||inputs.some(row=>row.length!==2||!row[1].includes('@'))){progress.textContent='Use one unit and email per line.';return}
+    const unique=new Map(inputs.map(([code,address])=>[code.toUpperCase()+':'+address.toLowerCase(),{unit:code.toUpperCase(),email:address.toLowerCase(),access:'owner'}]));
+    if(!confirm('Generate '+unique.size+' private owner links? This replaces matching pending links.'))return;
+    run(async()=>{
+      reset();const results=[];
+      output.replaceChildren();download.hidden=true;
+      for(const p of unique.values()){
+        progress.textContent='Checking '+(results.length+1)+' of '+unique.size+'…';
+        const {data,error}=await client.rpc('bd_invites',{op:'create',p}).catch(()=>({error:true}));
+        const link=data?.token?location.origin+location.pathname+'#invite='+data.token:'';
+        const status=link?'Ready':error?.message==='Owner mismatch'?'Check roster':'Check access or retry';
+        results.push({unit:p.unit,email:p.email,status,link});
+        const row=document.createElement('p');
+        row.textContent=p.unit+' · '+p.email+' · '+status;
+        if(link){
+          const input=document.createElement('input');input.value=link;input.readOnly=true;
+          input.setAttribute('aria-label','Link for '+p.email);input.onclick=()=>input.select();row.append(input);
+        }
+        output.append(row);
+      }
+      progress.textContent=results.filter(r=>r.link).length+' of '+unique.size+' links ready. No email was sent.';
+      download.hidden=false;download.onclick=()=>downloadRows('private-invites',results);
       await refresh();
     });
   };

@@ -111,3 +111,15 @@
 #hoa #invitations h2{margin-top:15px}
 #hoa #access-list{max-height:65vh;overflow:auto}
 #hoa #access-list article{margin:0 0 10px;padding:16px}
+#hoa .ops-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:10px;margin-top:16px}
+#hoa .ops-metrics button,#hoa .job-row{display:grid;text-align:left;background:white;border:1px solid var(--border);padding:16px;border-radius:16px;gap:6px;margin:0;width:100%;overflow-wrap:anywhere;min-width:0}
+#hoa .ops-metrics b{font:500 32px Georgia,serif}
+#hoa .job-row{margin-bottom:6px}
+#hoa .job-row:hover,#hoa .ops-metrics button:hover{background:var(--foam)}
+#hoa .report-scroll{overflow:auto;max-height:65vh;border:1px solid var(--border);border-radius:14px;background:white}
+#hoa .report-scroll table{width:100%;border-collapse:collapse;font-size:13px}
+#hoa .report-scroll :is(td,th){padding:12px;text-align:left;border-bottom:1px solid var(--border);min-width:120px;max-width:340px;vertical-align:top}
+#hoa .report-scroll th{position:sticky;top:0;background:var(--ink);color:white;text-transform:capitalize}
+#hoa .report-scroll tr:nth-child(even){background:#f3f7f6}
+#hoa button:disabled{opacity:.55;cursor:default}
+#hoa .internal{border-left:4px solid #aa6a25;background:#fff9ef}

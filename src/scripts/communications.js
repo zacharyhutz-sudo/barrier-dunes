@@ -1,5 +1,5 @@
 const audiences = {
-  board: 'Board admins',
+  board: 'Board members and admins',
   owners: 'All owners',
   voters: 'Designated voting owners',
   managers: 'Rental managers',
@@ -9,7 +9,7 @@ const audiences = {
 const noticeStatuses = {
   draft: 'Draft', held: 'On hold', posted: 'Board only', archived: 'Archived'
 };
-const statusOf = item => item.scheduled ? 'Scheduled' : noticeStatuses[item.state];
+const statusOf = item => item.scheduled ? 'Scheduled' : item.state==='posted'&&item.audience!=='board'?'Published':noticeStatuses[item.state];
 const localDate = stamp => new Intl.DateTimeFormat('en-US', {
   timeZone:'America/New_York', dateStyle:'medium', timeStyle:'short'
 }).format(new Date(stamp)) + ' ET';
@@ -32,20 +32,20 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
   function renderInbox() {
     const unread = feed.filter(item => item.unread).length;
     const cards = feed.map((item,index) => `<article class="${item.unread ? 'unread' : ''}">
-      <div class="line"><small>${item.item_type==='notice'?'Board post':'Service request'} · ${localDate(item.stamp)}</small>
+      <div class="line"><small>${({notice:'Announcement',request:'Service request',topic:'Discussion',event:'Calendar'})[item.item_type]} · ${localDate(item.stamp)}</small>
       ${item.unread ? '<span class="tag">Unread</span>' : ''}</div>
       <h3>${esc(item.title)}</h3><p>${esc(item.body)}</p>
       ${item.unread?button('read','Mark read',index):''}
-      ${item.item_type==='request'?'<button data-do="page" data-value="Requests">Open requests</button>':''}
+      ${item.item_type==='request'?`<button data-do="ticket" data-value="${esc(item.item_id)}">Open request</button>`:item.item_type==='topic'?'<button data-do="page" data-value="Discussions">Discussions</button>':item.item_type==='event'?'<button data-do="page" data-value="Calendar">Calendar</button>':''}
     </article>`).join('');
     root.innerHTML=`<div class="line"><h1>Notifications</h1>${unread?button('read-all','Mark all read'):''}</div>
       ${cards||'<p class="quiet">You’re all caught up.</p>'}`;
   }
 
   function renderList() {
-    const filters=['Current','Draft','On hold','Scheduled','Board only','Archived'];
+    const filters=['Current','Draft','On hold','Scheduled','Published','Board only','Archived'];
     root.innerHTML=`<div class="line"><h1>Announcements</h1>${button('new','New draft','','primary')}</div>
-      <p>Homeowner delivery is paused. Only board admins can see these posts.</p>
+      <p>Posts appear in the portal for the selected audience. Email is off.</p>
       <div class="property-tools"><label>Search<input type="search" name="search" placeholder="Title or message" value="${esc(search)}"></label>
       <label>Status<select name="filter">${filters.map(f=>`<option ${f===selectedFilter?'selected':''}>${f}</option>`).join('')}</select></label></div>
       <div id="notice-list"></div>`;
@@ -78,14 +78,14 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
         <label>Title<input name="title" maxlength="120" required value="${esc(item.title)}"></label>
         <label>Message<textarea name="body" maxlength="6000" rows="7" required>${esc(item.body)}</textarea></label>
         <div class="property-tools">
-          <label>Audience<select name="audience">${Object.entries(audiences).map(([key,name])=>
+          <label>Audience<select name="audience">${Object.entries(audiences).filter(([key])=>state.board||key!=='board').map(([key,name])=>
             `<option value="${key}" ${key===item.audience?'selected':''}>${name}</option>`).join('')}</select></label>
           <label id="scope-choice">Choose group<select name="scope"></select></label>
         </div>
         <p id="reach"></p>
         <label>Optional date and time · Eastern<input name="when" type="datetime-local" value="${esc(item.state==='posted'&&!item.scheduled?'':item.local)}"></label>
         <p id="delivery-details"></p>
-        ${item.state==='posted'?'<p>Saving as a draft withdraws the current board post or schedule.</p>':''}
+        ${item.state==='posted'?'<p>Saving as a draft withdraws the current post or schedule.</p>':''}
         <div class="notice-actions"><button type="submit">Save draft</button>${button('preview','Preview','','primary')}</div>
         <div id="notice-preview" hidden></div>
       </form>`;
@@ -107,10 +107,10 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
       const counts=groups[key] || {contacts:0,units:0};
       const board=key==='board';
       root.querySelector('#reach').textContent=board ? counts.contacts+' board accounts' :
-        counts.contacts+' contact records across '+counts.units+' units';
+        (counts.accounts??0)+' active accounts · '+counts.contacts+' roster records across '+counts.units+' units';
       root.querySelector('#delivery-details').textContent=board
         ? (when.value?'The board post will appear in the portal at the selected time.':'The board post will appear in the portal after confirmation.')
-        : 'This audience is on hold. The date is for planning only. Publication requires a future release.';
+        : 'Only active portal accounts in this group can see a published post. No emails will be sent.';
     }
     options();
     update();
@@ -122,9 +122,10 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
       const p=Object.fromEntries(new FormData(form));
       if(!p.title.trim()||!p.body.trim())return showMessage('Add a title and message.');
       const board=p.audience==='board';
-      preview.innerHTML=`<article><small>${esc(audienceName(p.audience,p.scope))} · ${p.when?esc(p.when.replace('T',' '))+' ET':board?'Now':'On hold'}</small>
+      preview.innerHTML=`<article><small>${esc(audienceName(p.audience,p.scope))} · ${p.when?esc(p.when.replace('T',' '))+' ET':'Now'}</small>
         <h3>${esc(p.title)}</h3><p>${esc(p.body)}</p>
         ${button('confirm',board?(p.when?'Schedule board post':'Post to board'):'Place on hold','','primary')}
+        ${board?'':button('publish',p.when?'Schedule portal post':'Publish to portal','','primary')}
         ${button('revise','Keep editing')}</article>`;
       preview.hidden=false;
       preview.scrollIntoView({block:'nearest'});
@@ -142,7 +143,7 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
     const p=Object.fromEntries(new FormData(form));
     if(!p.title.trim()||!p.body.trim())return showMessage('Add a title and message.');
     const payload={...p,id:editing.id,revision:editing.revision,state:destination};
-    const result=destination==='posted'?(p.when?'Board post scheduled.':'Posted to the board.'):
+    const result=destination==='posted'?(p.when?'Portal post scheduled.':'Published in the portal.'):
       destination==='held'?'Saved on hold.':'Draft saved.';
     return submit('bd_notice_save',{p:payload},result);
   }
@@ -178,6 +179,7 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
     if(action==='copy')composer({title:item.title,body:item.body,audience:item.audience,scope:item.scope});
     if(action==='list')renderList();
     if(action==='revise')root.querySelector('#notice-preview').hidden=true;
+    if(action==='publish')saveForm('posted');
     if(action==='confirm'){
       const audience=root.querySelector('[name=audience]').value;
       saveForm(audience==='board'?'posted':'held');

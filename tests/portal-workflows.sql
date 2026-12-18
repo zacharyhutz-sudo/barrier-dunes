@@ -21,7 +21,7 @@ begin
     or bd_portal.request_path_allowed(request||'/../unknown.jpg')
     then raise exception 'Attachment path rule'; end if;
   perform public.bd_request_work('comment',jsonb_build_object('id',request,'body','Fixture update'));
-  begin perform public.bd_community(); raise exception 'Owner read board topics'; exception when insufficient_privilege then null; end;
+  if exists(select from jsonb_array_elements(public.bd_community()->'topics') t where t->>'audience'='board') then raise exception 'Owner read board topics'; end if;
   begin perform public.bd_request_work('manage',jsonb_build_object('id',request)); raise exception 'Owner managed request'; exception when insufficient_privilege then null; end;
 
   perform set_config('request.jwt.claim.sub',neighbor::text,true);
@@ -41,8 +41,8 @@ begin
   exception when sqlstate 'P0001' then null; end;
   event:=public.bd_resource_save('{"kind":"event","title":"Fixture meeting","audience":"board","when":"2031-07-03T14:30"}');
   if (select starts_at from bd_portal.entries where id=event) is distinct from '2031-07-03 18:30Z'::timestamptz then raise exception 'Eastern time conversion'; end if;
-  begin perform public.bd_resource_save('{"kind":"event","title":"No","audience":"owners","when":"2031-07-03T14:30"}');
-    raise exception 'Owner event published'; exception when insufficient_privilege then null; end;
+  perform public.bd_resource_save('{"kind":"event","title":"Community test","audience":"owners","when":"2031-07-03T14:30","repeat":3,"frequency":"monthly"}');
+  if (select count(*) from bd_portal.entries where title='Community test' and author=staff)<>3 then raise exception 'Recurrence'; end if;
   begin perform public.bd_resource_save('{"kind":"document","title":"No","audience":"board","object_key":"missing.pdf"}');
     raise exception 'Missing upload accepted' using errcode='P0002'; exception when sqlstate 'P0001' then null; end;
 

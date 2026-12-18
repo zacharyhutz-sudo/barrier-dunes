@@ -36,7 +36,7 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
       ${item.unread ? '<span class="tag">Unread</span>' : ''}</div>
       <h3>${esc(item.title)}</h3><p>${esc(item.body)}</p>
       ${item.unread?button('read','Mark read',index):''}
-      ${item.item_type==='request'?`<button data-do="ticket" data-value="${esc(item.item_id)}">Open request</button>`:item.item_type==='topic'?'<button data-do="page" data-value="Discussions">Discussions</button>':item.item_type==='event'?'<button data-do="page" data-value="Calendar">Calendar</button>':''}
+      ${item.item_type==='request'?`<button data-do="ticket" data-value="${esc(item.item_id)}">Open request</button>`:item.item_type==='topic'?'<button data-do="page" data-value="Discussions">Discussion Forum</button>':item.item_type==='event'?'<button data-do="page" data-value="Calendar">Events</button>':''}
     </article>`).join('');
     root.innerHTML=`<div class="line"><h1>Notifications</h1>${unread?button('read-all','Mark all read'):''}</div>
       ${cards||'<p class="quiet">You’re all caught up.</p>'}`;

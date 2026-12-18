@@ -2,7 +2,7 @@ import {downloadRows,surveyRows} from './operations.js';
 
 const recipients={owners:'All owners',voters:'Voting owners',board:'Board members and admins',managers:'Rental managers',unit:'One unit',street:'One street'};
 export async function participationPanel(root,client,data,esc,formal,deepLink){
-  const name=formal?'Proxy voting':'Surveys';
+  const name=formal?'Proxy Voting':'Survey';
   const time=v=>new Date(v).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/New_York'})+' ET';
   const btn=(action,label,id='',primary=false)=>`<button type="button" data-part="${action}" data-key="${esc(id)}" class="${primary?'primary':''}">${esc(label)}</button>`;
   const heading=(title,actions='')=>`<div class="line"><h1>${esc(title)}</h1><div>${actions}</div></div>`;
@@ -80,7 +80,7 @@ export async function participationPanel(root,client,data,esc,formal,deepLink){
   }
   function editor(f={}){
     if(formal&&!meetings.length){
-      paint(heading('New election',back())+'<article><h3>Add a meeting first</h3><p>Create a future event in Calendar and set its visibility to All owners. You can then prepare a private election draft.</p><button data-do="page" data-value="Calendar">Open calendar</button></article>');return;
+      paint(heading('New election',back())+'<article><h3>Add a meeting first</h3><p>Create a future event in Events and set its visibility to All owners. You can then prepare a private election draft.</p><button data-do="page" data-value="Calendar">Open Events</button></article>');return;
     }
     paint(heading(formal?'New election':'New survey',back())+`<form id="author-form">
       <small>1 · Details</small><label>Title<input name="title" required maxlength="120" value="${esc(f.title)}"></label>

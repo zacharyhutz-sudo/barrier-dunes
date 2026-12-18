@@ -116,7 +116,7 @@ export function propertyPanel(root,client,esc,admin,requests,onRefresh,initial='
 
   function directory() {
     const filters=['All','Review voting','Managers','Held invitations','Former contacts','Unlinked'];
-    root.innerHTML=`<div class="line"><h1>Properties</h1>
+    root.innerHTML=`<div class="line"><h1>Unit File</h1>
       ${action('mode',mode==='Properties'?'Street map':'List view')}</div>
       <div class="property-tools">
         <label>Find a property or person<input id="property-search" type="search" value="${esc(query)}" placeholder="Street, unit, name, phone or email"></label>
@@ -195,7 +195,7 @@ export function propertyPanel(root,client,esc,admin,requests,onRefresh,initial='
     const former=u.people.filter(p=>p.ended_at);
     const tickets=requests.filter(t=>t.unit===u.code);
     const linked=state.maintenance.find(m=>m.id===u.maintenance_id);
-    root.innerHTML=`<div class="line">${action('back','← Properties')}<small>${u.code}</small></div>
+    root.innerHTML=`<div class="line">${action('back','← Unit File')}<small>${u.code}</small></div>
       <h1>${address(u.code)}</h1>
       <div class="line"><div>${plural(owners(u).length,'owner')} · ${plural(votes(u),'voting owner')}</div>
         <a target="_blank" rel="noreferrer" href="${maps(u.code)}">Map address ↗</a></div>
@@ -273,7 +273,7 @@ export function ownerProperties(units, requests, esc) {
       <h3>My requests</h3>
       ${history.map(r=>`<details><summary>${esc(r.title)} · ${esc(r.status)}</summary><p>${esc(r.body)}</p></details>`).join('')||'<p>No requests yet.</p>'}</article>`;
   });
-  return '<h1>My properties</h1>'+cards.join('');
+  return '<h1>My Unit File</h1>'+cards.join('');
 }
 
 export async function accountPanel(root,client,esc,admin,directoryOnly=false) {
@@ -299,8 +299,8 @@ export async function accountPanel(root,client,esc,admin,directoryOnly=false) {
         <button class="primary">Save preferences</button>
         <span role="status"></span>
       </form>
-      <h2>Owner directory</h2><div id="public-names"></div>`;
-    if(directoryOnly)root.innerHTML='<h1>Owner directory</h1><p>Only details shared by owners appear here. Manage your listing in Account.</p><label>Search<input id="directory-search" type="search" placeholder="Name, unit, phone or email"></label><div id="public-names"></div>';
+      <h2>Phone Book</h2><div id="public-names"></div>`;
+    if(directoryOnly)root.innerHTML='<h1>Phone Book</h1><p>Only details shared by owners appear here. Manage your listing in Account.</p><label>Search<input id="directory-search" type="search" placeholder="Name, unit, phone or email"></label><div id="public-names"></div>';
     const showNames=rows=>{
       root.querySelector('#public-names').innerHTML=rows.map(row=>
         `<article><strong>${esc(row.name)} · ${esc(row.unit)}</strong><p>${[row.phone,row.email].filter(Boolean).map(esc).join(' · ')}</p></article>`).join('')||'<p>No shared profiles yet.</p>';

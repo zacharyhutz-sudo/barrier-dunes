@@ -76,7 +76,7 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
     active=null;
     pendingFile=null;
     const visible=canEdit?entries:entries.filter(entry=>!entry.archived);
-    root.innerHTML=heading(page,canEdit?button('resource-new',documents?'Upload PDF':'New event','','primary'):'')+
+    root.innerHTML=heading(documents?'Library':'Events',canEdit?button('resource-new',documents?'Upload PDF':'New event','','primary'):'')+
       `<div class="property-tools"><label>Search<input id="workflow-search" type="search"></label>
       ${documents?`<label>Category<select id="document-category">${options(['All categories',...documentCategories])}</select></label>`:''}
       ${canEdit?'<label>Show<select id="resource-view"><option>Current</option><option>Archived</option></select></label>':''}</div>
@@ -129,7 +129,7 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
   function requests() {
     remember('');
     active=null;
-    root.innerHTML=heading('Requests',allowedUnits.length?button('request-new','New request','','primary'):'')+
+    root.innerHTML=heading('Service Requests',allowedUnits.length?button('request-new','New request','','primary'):'')+
       `<div class="property-tools"><label>Search<input type="search" id="workflow-search" placeholder="Unit, number, assignee or title"></label>
       <label>Type<select id="request-kind">${options(['All types',...requestKinds])}</select></label>
       <label>Status<select id="request-status">${options(['All statuses',...requestStatuses])}</select></label>

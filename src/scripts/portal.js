@@ -152,7 +152,8 @@ export function startPortal(client){
       const list=entries.filter(e=>e.kind===kind&&!e.archived);
       body=`<h1>${esc(page)}</h1>${list.map(entry).join('')||empty('Nothing here yet.')}`;
     }
-    const navButton=t=>`<button data-do="page" data-value="${t}" aria-current="${t===page?'page':'false'}">${t}</button>`;
+    const labels={Home:'Dashboard',Calendar:'Events',Requests:'Service Requests',Discussions:'Discussion Forum',Directory:'Phone Book',Surveys:'Survey','Proxy voting':'Proxy Voting',Properties:'Unit File','My properties':'My Unit File'};
+    const navButton=t=>`<button data-do="page" data-value="${t}" aria-current="${t===page?'page':'false'}">${labels[t]||t}</button>`;
     content.innerHTML=`<div class="line"><strong>${board||!units.length?'HOA portal':'Owner portal'}</strong><div>${notifications}${button('refresh','Refresh')}${button('logout','Sign out')}</div></div>
     <nav aria-label="Portal">${tabs.map(navButton).join('')}${tools.length?`<button data-do="tools" aria-controls="board-tools" aria-expanded="${boardToolsOpen||tools.includes(page)}">Board tools</button>`:''}</nav>
     ${tools.length?`<nav id="board-tools" aria-label="Board tools" ${boardToolsOpen||tools.includes(page)?'':'hidden'}>${tools.map(navButton).join('')}</nav>`:''}${body}`;

@@ -20,7 +20,7 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
   function topicList() {
     topic=null;
     remember('');
-    root.innerHTML=heading('Discussions',button('new-topic','New discussion','','primary'))+
+    root.innerHTML=heading('Discussion Forum',button('new-topic','New discussion','','primary'))+
       '<p class="quiet">Replies are visible to the discussion audience.</p><label>Find a discussion<input type="search" id="topic-search"></label><div id="topic-list"></div>';
     const paint=()=>{
       const term=root.querySelector('#topic-search').value.toLowerCase().trim();
@@ -56,7 +56,7 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
 
   function surveys() {
     root.innerHTML=heading('Board polls')+
-      '<p class="quiet">Earlier board polls. Create new surveys under Surveys.</p>'+
+      '<p class="quiet">Earlier board polls. Create new surveys under Survey.</p>'+
       polls.map(p=>`<article><div class="line"><small>${stamp(p.created_at)}</small><span class="tag">${esc(p.state)}</span></div>
         <h3>${esc(p.title)}</h3><p>${esc(p.body)}</p>
         ${p.state==='Open'?`<form data-community="answer" data-id="${esc(p.id)}">

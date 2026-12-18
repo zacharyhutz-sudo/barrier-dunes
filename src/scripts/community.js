@@ -55,8 +55,8 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
   }
 
   function surveys() {
-    root.innerHTML=heading('Surveys',button('new-survey','New survey','','primary'))+
-      '<p class="quiet">Informal surveys for the board preview.</p>'+
+    root.innerHTML=heading('Board polls')+
+      '<p class="quiet">Earlier board polls. Create new surveys under Surveys.</p>'+
       polls.map(p=>`<article><div class="line"><small>${stamp(p.created_at)}</small><span class="tag">${esc(p.state)}</span></div>
         <h3>${esc(p.title)}</h3><p>${esc(p.body)}</p>
         ${p.state==='Open'?`<form data-community="answer" data-id="${esc(p.id)}">
@@ -102,7 +102,7 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
 
   function list(){
     if(page==='Discussions')return topicList();
-    if(page==='Surveys')return surveys();
+    if(page==='Board polls')return surveys();
     if(page==='Proxy register'&&president)return proxyRegister();
     if(page==='Launch review'&&president)return launchReview();
     root.innerHTML='<p>This section requires president access.</p>';

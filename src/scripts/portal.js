@@ -1,3 +1,4 @@
+import { participationPanel } from './participation.js';
 import { dashboard, reportPanel } from './operations.js';
 import { invitePanel, joinPortal } from './invitations.js';
 import { workflowsPanel } from './workflows.js';
@@ -19,6 +20,7 @@ export function startPortal(client){
   const shell=document.querySelector('#hoa'), content=shell.querySelector('#portal-content');
   const message=shell.querySelector('#portal-message');
   const searchParams=new URLSearchParams(location.search);
+  let surveyLink=searchParams.get('survey');
   let initialUnit=searchParams.get('property')||'';
   let fromDashboard=searchParams.has('properties') || Boolean(initialUnit);
   let data, page='Home', busy=false, generation=0, viewer;
@@ -71,6 +73,7 @@ export function startPortal(client){
       next.archive=access.data===true;
       next.community=community.data;
     }
+    if(surveyLink)page='Surveys';
     if(fromDashboard && next.archive)page='Properties';
     fromDashboard=false;
     data=next;render();
@@ -92,11 +95,14 @@ export function startPortal(client){
     if(board||units.length||data.member)tabs.push('Library');
     if(data.ops||units.length||data.rentals?.length||data.tech)tabs.push('Requests');
     if(!board&&(units.length||data.member))tabs.push('Discussions');
-    const communityPages=['Discussions','Surveys','Proxy register','Launch review'];
+    if(!board&&(units.length||data.member||data.rentals?.length))tabs.push('Surveys');
+    if(units.length&&!data.community?.president)tabs.push('Proxy voting');
+    const communityPages=['Discussions','Board polls','Proxy register','Launch review'];
     const tools=board?['Reports','Invitations','Discussions','Surveys','Unit review']:[];
     if(data.ops&&!board)tabs.push('Unit review');
     if(data.archive)tools.unshift('Properties','Archive');
-    if(data.community?.president)tools.push('Proxy register','Launch review');
+    if(board&&data.community?.polls?.length)tools.push('Board polls');
+    if(data.community?.president)tools.push('Proxy voting','Proxy register','Launch review');
     const unread=data.communications?.feed.filter(item=>item.unread).length||0;
     const latest=(data.communications?.feed||[]).filter(item=>item.item_type==='notice');
     const notifications=button('page',unread?'Notifications ('+unread+')':'Notifications','Notifications');
@@ -117,6 +123,8 @@ export function startPortal(client){
       ${data.ops?dashboard(data,esc,date):''}
       <div class="columns"><section><h2>Latest updates</h2>${[...latest.map(n=>({...n,kind:'notice',created_at:n.stamp})),...entries.filter(e=>e.kind==='notice'&&e.audience!=='draft'&&!data.communications?.notices.some(n=>n.id===e.id))].slice(0,3).map(n=>`<article><small>${date(n.created_at,true)} ET</small><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`).join('')||empty('No announcements yet.')}</section>
       <section><h2>Upcoming events</h2>${entries.filter(e=>e.starts_at&&!e.archived&&Date.parse(e.starts_at)>=Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)).slice(0,3).map(entry).join('')||empty('No upcoming events.')}</section></div>`;
+    }else if(page==='Surveys'||page==='Proxy voting'){
+      body='<section id="participation"></section>';
     }else if(page==='Reports'&&board){
       body='<section id="reports"></section>';
     }else if(page==='Announcements'&&!data.ops){
@@ -148,6 +156,11 @@ export function startPortal(client){
     content.innerHTML=`<div class="line"><strong>${board||!units.length?'HOA portal':'Owner portal'}</strong><div>${notifications}${button('refresh','Refresh')}${button('logout','Sign out')}</div></div>
     <nav aria-label="Portal">${tabs.map(navButton).join('')}${tools.length?`<button data-do="tools" aria-controls="board-tools" aria-expanded="${boardToolsOpen||tools.includes(page)}">Board tools</button>`:''}</nav>
     ${tools.length?`<nav id="board-tools" aria-label="Board tools" ${boardToolsOpen||tools.includes(page)?'':'hidden'}>${tools.map(navButton).join('')}</nav>`:''}${body}`;
+    const participation=content.querySelector('#participation');
+    if(participation){
+      participationPanel(participation,client,data,esc,page==='Proxy voting',surveyLink);
+      if(surveyLink){surveyLink=null;history.replaceState(null,'',location.pathname)}
+    }
     const reports=content.querySelector('#reports');
     if(reports)reportPanel(reports,client,data,esc);
     const invites=content.querySelector('#invitations');

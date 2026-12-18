@@ -19,11 +19,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const workflows=fs.readFileSync('src/scripts/workflows.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const community=fs.readFileSync('src/scripts/community.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const invitations=fs.readFileSync('src/scripts/invitations.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
+ const participation=fs.readFileSync('src/scripts/participation.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const portal=fs.readFileSync('src/scripts/portal.js','utf8').replace(/^import .*;/gm,'').replace('export function','function');
- await p.addScriptTag({content:operations+'\n'+invitations+'\n'+properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
+ await p.addScriptTag({content:participation+'\n'+operations+'\n'+invitations+'\n'+properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
  await p.evaluate(board=>{
  const state={board,summary:board?{owners:0,pending:0,bytes:0,listed:0,activity:[]}:null,units:board?[]:['PS111'],review:board?[{code:'PS111',owner_rows:1,manager_rows:0,voting_labels:1}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'PS111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
  const updates={notices:[],groups:{board:{contacts:2},'unit:PS111':{contacts:1,units:1}},feed:[{item_type:'request',item_id:'r',stamp:new Date().toISOString(),unread:true,title:'Drain',body:'Open'}]};
+ const forms=[];
  const discussion={president:board,topics:[],polls:[],proxies:[]};
  const details={updates:[],files:[]};
  window.calls=[];
@@ -38,6 +40,15 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    if(args.op==='list')return {data:[]};
    window.invitePayload=args.p;
    return {data:{token:'a'.repeat(64)}};
+ }
+ if(name==='bd_participation_list')return {data:{forms:forms.filter(f=>!!f.meeting===args.formal),manage:board,issues:['PS111']}};
+ if(name==='bd_participate'){
+   const {op,p}=args;
+   if(op==='draft')forms.unshift({...p,id:'s'+forms.length,status:'Draft',units:[],proxies:[],count:0,eligible:true});
+   if(op==='publish')forms[0].status='Published';
+   if(op==='respond'){forms[0].responded=true;forms[0].count=1}
+   if(op==='close'){forms[0].status='Closed';forms[0].results=[[0,1],['Good']]}
+   return {data:forms[0].id};
  }
  if(name==='bd_community')return {data:discussion};
  if(name==='bd_report')return {data:[{unit:'PS111',name:'=TEST',relationship:'Owner',email:'demo@example.invalid'}]};
@@ -183,9 +194,17 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await p.fill('[name=title]','Fixture thread');await p.fill('[name=body]','Discussion details');await click('Start discussion');
  await click('Open discussion');await p.getByText('Moderate discussion').click();await click('Lock replies');
  await p.getByText('Locked',{exact:true}).waitFor();
- await click('Surveys');await click('New survey');await p.fill('[name=title]','Fixture survey');await p.fill('[name=choices]','A\nB');
- await click('Save survey draft');await click('Open to board');await p.selectOption('[name=choice]','2');await click('Save response');
- await p.getByText('B — 1',{exact:true}).waitFor();
+ await click('Surveys');await click('New survey');await p.fill('[name=title]','Fixture survey');
+ await p.fill('[name=closes]','2031-07-01T12:00');await p.fill('[name=prompt]','Which?');await p.fill('[name=choices]','A\nB');
+ await click('Add question');await p.locator('[name=type]').last().selectOption('comment');await p.locator('[name=prompt]').last().fill('Why?');
+ await click('Review');await click('Save draft');p.once('dialog',d=>d.accept());await click('Publish survey');
+ await click('Complete survey');await p.locator('[name=q0]').last().check();await p.fill('[name=q1]','Good');
+ p.once('dialog',d=>d.accept());await click('Submit response');await p.getByText(/Your response is final/).waitFor();
+ p.once('dialog',d=>d.accept());await click('Close survey');await p.getByText('1 · 100%').waitFor();await fit();
+ await click('Proxy voting');await click('New election');await p.fill('[name=title]','Test election');
+ await p.fill('[name=quorum]','1');await p.fill('[name=terms]','Test terms');await p.fill('[name=closes]','2031-07-01T12:00');
+ await p.fill('[name=prompt]','Choose');await p.fill('[name=choices]','A\nB');await click('Review');await click('Save draft');
+ await p.getByText(/Publication locked/).waitFor();await fit();assert.equal(await p.getByText('Open voting').count(),0);
  await click('Proxy register');await click('Record proxy');
  await p.selectOption('[name=unit]','PS111');await p.fill('[name=holder]','Fixture holder');await p.fill('[name=reference]','Fixture form');
  await p.locator('input[type=checkbox]').check();await click('Record proxy');await p.getByRole('heading',{name:'Fixture holder'}).waitFor();
@@ -193,6 +212,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await click('Unit review');await p.locator('#find-unit').fill('ZZ');await p.getByText('No matching units').waitFor();
  await click('Announcements');await click('New draft');
  }else{
+ await click('Surveys');await p.getByText('No surveys are available.').waitFor();assert.equal(await p.getByText('New survey').count(),0);
+ await click('Proxy voting');await p.getByText(/No elections/).waitFor();assert.equal(await p.getByText('New election').count(),0);
  await click('Account');
  await p.locator('input[name=name]').fill('Sample');
  await click('Save preferences');

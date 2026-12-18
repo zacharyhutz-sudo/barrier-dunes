@@ -123,3 +123,12 @@
 #hoa .report-scroll tr:nth-child(even){background:#f3f7f6}
 #hoa button:disabled{opacity:.55;cursor:default}
 #hoa .internal{border-left:4px solid #aa6a25;background:#fff9ef}
+#hoa #participation [hidden]{display:none}
+#hoa #participation :is(form,article){max-width:800px}
+#hoa #participation fieldset{min-width:0;padding:16px;border:1px solid var(--border);border-radius:14px;margin:26px 0 16px}
+#hoa #participation legend{padding:0 6px;font-weight:600;max-width:100%;white-space:normal}
+#hoa #participation .check{align-items:center;background:#f4f7f5;border-radius:12px;margin:8px 0;padding:12px;cursor:pointer}
+#hoa #participation input:is([type=radio],[type=checkbox]){margin:0 10px 0 0;flex:none;width:19px;height:19px;accent-color:var(--ink)}
+#hoa #participation .gate{background:#edf6f3;border:1px solid #bedbd4}
+#hoa #participation summary{cursor:pointer;font-weight:600;padding:12px 0}
+#hoa #participation progress{width:100%;height:13px;accent-color:#22685e;margin-bottom:12px}

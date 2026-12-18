@@ -1,0 +1,82 @@
+// Run with Node and @electric-sql/pglite in an isolated test environment.
+import {PGlite} from '@electric-sql/pglite';
+import fs from 'node:fs';
+const db=new PGlite();
+try {
+await db.exec(`
+ create role anon; create role authenticated; create schema auth; create schema bd_portal;
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz default now());
+ create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid')::uuid $$;
+ create table bd_portal.units(code text primary key);
+ create table bd_portal.roster(id uuid default gen_random_uuid() primary key,account uuid,unit text,voter boolean,ended_at timestamptz,relationship text default 'Owner');
+ create table bd_portal.entries(id uuid primary key,kind text,audience text,archived boolean,starts_at timestamptz);
+ create table bd_portal.history(actor uuid,action text,target uuid,detail text);
+ create table bd_portal.memberships(account uuid,unit text,revoked_at timestamptz);
+ create table bd_portal.proxies(meeting uuid,voided_at timestamptz);
+ create function bd_portal.board() returns boolean language sql as $$select auth.uid()=current_setting('test.boss')::uuid$$;
+ create function public.current_user_role() returns text language sql as $$select case when bd_portal.board() then 'president' end$$;
+ create function bd_portal.owner() returns boolean language sql as $$select exists(select from bd_portal.memberships where account=auth.uid() and revoked_at is null)$$;
+ create function bd_portal.has_role(text) returns boolean language sql as $$select false$$;
+ create function bd_portal.portal_access() returns boolean language sql as $$select bd_portal.board() or bd_portal.owner()$$;
+ create function bd_portal.eastern_time(text) returns timestamptz language sql as $$select $1::timestamp at time zone 'America/New_York'$$;
+`);
+for(const name of fs.readdirSync('supabase/migrations').sort().filter(n=>n.includes('_participation')))await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
+await db.exec(`
+do $$
+declare boss uuid:=gen_random_uuid(); a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); meeting_id uuid:=gen_random_uuid();
+ sid uuid; fid uuid; info jsonb; payload jsonb; appointment uuid;
+begin
+ insert into auth.users(id,email) values (boss,'boss@example.invalid'),(a,'a@example.invalid'),(b,'b@example.invalid');
+ insert into bd_portal.units values('AA001'),('AA002');
+ insert into bd_portal.roster(account,unit,voter) values(a,'AA001',true),(b,'AA002',true);
+ insert into bd_portal.memberships values(a,'AA001'),(b,'AA002');
+ insert into bd_portal.entries values(meeting_id,'event','owners',false,'2099-01-02');
+ perform set_config('test.boss',boss::text,true);perform set_config('test.uid',boss::text,true);
+ if has_function_privilege('anon','public.bd_participate(text,jsonb)','execute') or has_table_privilege('authenticated','bd_portal.ballots','select') then raise exception 'grants';end if;
+ sid:=public.bd_participate('draft','{"title":"Test","audience":"unit","scope":"AA001","closes":"2099-01-01T12:00","questions":[{"prompt":"One","type":"choice","choices":["A","B"]},{"prompt":"Why","type":"comment"}]}');
+ perform public.bd_participate('publish',jsonb_build_object('id',sid));
+ payload:=jsonb_build_object('id',sid,'answers','[["A"],"Hello"]'::jsonb);
+ perform set_config('test.uid',b::text,true);
+ if public.bd_participation_list(false)->'forms'<>'[]'::jsonb then raise exception 'targeting';end if;
+ begin perform public.bd_participate('respond',payload);raise exception 'audience';exception when insufficient_privilege then null;end;
+ perform set_config('test.uid',a::text,true);
+ begin perform public.bd_participate('respond',payload-'answers');raise exception 'incomplete' using errcode='P0002';exception when sqlstate 'P0001' then null;end;
+ perform public.bd_participate('respond',payload);
+ begin perform public.bd_participate('respond',payload);raise exception 'duplicate';exception when unique_violation then null;end;
+ perform set_config('test.uid',boss::text,true);
+ if public.bd_participation_list(false)#>>'{forms,0,results}' is not null then raise exception 'early results';end if;
+ perform public.bd_participate('close',jsonb_build_object('id',sid));
+ if public.bd_participation_list(false)#>'{forms,0,results}' is distinct from '[[1,0],["Hello"]]'::jsonb then raise exception 'results';end if;
+ fid:=public.bd_participate('draft',jsonb_build_object('title','Test','terms','Terms','quorum',2,'meeting',meeting_id,'closes','2099-01-01T12:00','questions','[{"prompt":"Seat","type":"choice","choices":["A","B"]}]'::jsonb));
+ begin perform public.bd_participate('publish',jsonb_build_object('id',fid));raise exception 'unlock' using errcode='P0002';exception when sqlstate 'P0001' then null;end;
+ insert into bd_portal.election_clearance(form,reviewed_by,reference) values(fid,'Test','Local only');
+ update bd_portal.roster set voter=false where unit='AA002';
+ begin perform public.bd_participate('publish',jsonb_build_object('id',fid));raise exception 'missing voter' using errcode='P0002';exception when sqlstate 'P0001' then null;end;
+ update bd_portal.roster set voter=true;
+ perform public.bd_participate('publish',jsonb_build_object('id',fid));
+ begin insert into bd_portal.proxies values(meeting_id,null);raise exception 'paper overlap' using errcode='P0002';exception when sqlstate 'P0001' then null;end;
+ perform set_config('test.uid',a::text,true);
+ payload:=jsonb_build_object('id',fid,'unit','AA001','email','b@example.invalid','signature','Owner A','agree',true);
+ perform public.bd_participate('appoint',payload);
+ select id into appointment from bd_portal.delegations where state='Pending';
+ perform public.bd_participate('withdraw',payload||jsonb_build_object('appointment',appointment));
+ perform public.bd_participate('appoint',payload);
+ select id into appointment from bd_portal.delegations where state='Pending';
+ perform set_config('test.uid',boss::text,true);perform public.bd_review_proxy(appointment,false,'Review');
+ perform set_config('test.uid',a::text,true);
+ perform public.bd_participate('appoint',payload);perform public.bd_participate('appoint',payload);
+ select id into strict appointment from bd_portal.delegations where state='Pending';
+ perform set_config('test.uid',boss::text,true);perform public.bd_review_proxy(appointment,true,'');
+ perform set_config('test.uid',b::text,true);
+ payload:=payload||jsonb_build_object('answers','[["B"]]'::jsonb,'signature','Owner B');
+ perform public.bd_participate('cast',payload);
+ begin perform public.bd_participate('cast',payload);raise exception 'duplicate ballot';exception when insufficient_privilege then null;end;
+ perform public.bd_participate('cast',payload||'{"unit":"AA002"}'::jsonb);
+ perform set_config('test.uid',boss::text,true);
+ info:=public.bd_participation_list(true)#>'{forms,0}';
+ if info->>'results' is not null or info->>'represented' is distinct from '2' then raise exception 'quorum';end if;
+ update bd_portal.forms set closes=now()-interval '1 day' where id=fid;
+ if public.bd_participation_list(true)#>'{forms,0,results}' is distinct from '[[0,2]]'::jsonb then raise exception 'tally';end if;
+end $$;`);
+console.log('Survey, proxy, clearance, eligibility, duplicate, quorum and tally checks passed');
+} catch(e){console.error(e.message,e.where,e.detail);process.exitCode=1} finally{await db.close()}

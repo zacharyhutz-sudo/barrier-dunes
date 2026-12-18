@@ -31,3 +31,15 @@ python "$TOOLS/archive.py" "$DIRECTORY_DB" "$REQUEST_CSV" "$INVENTORY_CSV" "$SUP
 The contact CSV is Phone Numbers and Emails. Use Service Request Details, File Storage Usage Details and Unsubscribed Users with all filters unrestricted. Verify the output totals against the source before importing anything into the portal.
 
 The service table preserves complete report blocks and leaves unmatched unit codes null. A code match never authorizes access to a prior owner's tickets. The inventory is metadata only. Suppression records are for exclusion, never enrollment. No script provisions accounts or contacts anyone.
+
+## Surveys and Proxy voting
+
+Surveys allow a final response per eligible portal account. Review the audience, deadline and result visibility before publishing. Comments stay with administrators. The direct response link requires sign-in. Use Reports for participation and results. Viewing results respects delayed release. No emails are sent.
+
+Proxy voting is a separate president workflow. Prepare a future owner meeting on the calendar and create a draft with terms, a closing time, quorum and questions. Use the unit review links to check missing or conflicting voter designations against association records. A count of one does not itself establish legal eligibility.
+
+Formal voting and electronic appointments remain locked. There is no client control to issue clearance. Before activation, obtain independent governance and technical review of the exact election, including proxy restrictions, eligibility, consent, alternatives for offline voters, identity checks, retention, ballot secrecy and quorum. The implementation models one vote per unit, with a current designated voter and proxies limited to other registered owners. The president cannot review an appointment in which they are a party. Paper register entries and electronic voting cannot be mixed for the same meeting. The quorum indicator counts distinct represented units and does not certify a meeting.
+
+The participation ledger and ballot table are separate. Results are aggregated after closing. This separation does not guarantee secrecy against privileged database access or transaction correlation. Do not use it as a certified voting system.
+
+Run tests/participation.mjs with Node and @electric-sql/pglite installed for local SQL coverage. It creates an in-memory database with fictional accounts and simulated clearance. Never run those fixtures against the association database.

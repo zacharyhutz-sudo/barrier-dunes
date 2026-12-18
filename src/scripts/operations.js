@@ -29,8 +29,9 @@ export function dashboard(data,esc,date){
     <p>${s.listed} library files · ${(s.bytes/1048576).toFixed(1)} MB of portal uploads</p></section>`:''}</div>`;
 }
 export function reportPanel(root,client,data,esc){
-  const names={requests:'Service requests',units:'Unit directory',posts:'Announcement engagement',storage:'Portal storage',surveys:'Board survey results'};
-  if(data.archive)Object.assign(names,{contacts:'Phone & email directory',mailing:'Imported mailing addresses',voting:'Voting eligibility',registrations:'Registration history',activity:'Activity log',exclusions:'Email exclusions',history:'Original service history'});
+  const names={requests:'Service requests',units:'Unit directory',posts:'Announcement engagement',storage:'Portal storage',participation:'Survey participation',responses:'Survey results'};
+  if(data.community?.polls?.length)names.surveys='Earlier board poll results';
+  if(data.archive)Object.assign(names,{elections:'Election participation',contacts:'Phone & email directory',mailing:'Imported mailing addresses',voting:'Voting eligibility',registrations:'Registration history',activity:'Activity log',exclusions:'Email exclusions',history:'Original service history'});
   root.innerHTML=`<div class="line"><h1>Reports</h1><button class="primary" disabled>Export CSV</button></div>
     <div class="property-tools"><label>Report<select>${Object.entries(names).map(([key,label])=>`<option value="${key}">${esc(label)}</option>`).join('')}</select></label>
     <label>Filter rows<input type="search" placeholder="Search any column"></label></div>
@@ -51,7 +52,15 @@ export function reportPanel(root,client,data,esc){
     rows=[];filtered=[];search.value='';download.disabled=true;output.replaceChildren();status.textContent='Loading…';
     if(report==='requests')rows=data.requests.map(({technician,...row})=>({...row,overdue:!!overdue(row),technician:data.technicians?.find(t=>t.id===technician)?.name||''}));
     else if(report==='units')rows=data.review||[];
-    else{
+    else if(['participation','responses','elections'].includes(report)){
+      const result=await client.rpc('bd_participation_list',{formal:report==='elections'}).catch(()=>({error:true}));
+      if(id!==generation)return;
+      if(result.error){status.textContent='Unable to load participation. Refresh to retry.';return}
+      const forms=result.data.forms;
+      if(report==='elections')rows=forms.map(f=>({election:f.title,status:f.status,deadline:f.closes,quorum:f.quorum,represented:f.represented,ballots:f.count}));
+      if(report==='participation')rows=forms.map(f=>({survey:f.title,status:f.status,audience:f.audience,group:f.scope,deadline:f.closes,responses:f.count}));
+      if(report==='responses')rows=forms.filter(f=>f.results).flatMap(f=>surveyRows(f).map(r=>({survey:f.title,...r})));
+    }else{
       const result=await client.rpc('bd_report',{report}).catch(()=>({error:true}));
       if(id!==generation)return;
       if(result.error){status.textContent='Report unavailable. Refresh to retry.';return}
@@ -62,3 +71,12 @@ export function reportPanel(root,client,data,esc){
   select.onchange=refresh;search.oninput=paint;download.onclick=()=>downloadRows(select.value,filtered);
   refresh();
 }
+
+export function surveyRows(f){
+    return f.questions.flatMap((q,i)=>{
+      const values=f.results[i];
+      if(!values)return [];
+      if(q.type==='comment')return values.map(value=>({question:q.prompt,answer:value,count:'',percent:''}));
+      return q.choices.map((answer,j)=>({question:q.prompt,answer,count:values[j],percent:f.count?Math.round(values[j]*1000/f.count)/10:0}));
+    });
+  }

@@ -17,8 +17,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const communications=fs.readFileSync('src/scripts/communications.js','utf8').replaceAll('export ','');
  const workflows=fs.readFileSync('src/scripts/workflows.js','utf8').replaceAll('export ','');
  const community=fs.readFileSync('src/scripts/community.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
+ const invitations=fs.readFileSync('src/scripts/invitations.js','utf8').replaceAll('export ','');
  const portal=fs.readFileSync('src/scripts/portal.js','utf8').replace(/^import .*;/gm,'').replace('export function','function');
- await p.addScriptTag({content:properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
+ await p.addScriptTag({content:invitations+'\n'+properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
  await p.evaluate(board=>{
  const state={board,units:board?[]:['PS111'],review:board?[{code:'PS111',owner_rows:1,manager_rows:0,voting_labels:1}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'PS111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
  const updates={notices:[],groups:{board:{contacts:2},'unit:PS111':{contacts:1,units:1}},feed:[{item_type:'request',item_id:'r',stamp:new Date().toISOString(),unread:true,title:'Drain',body:'Open'}]};
@@ -32,6 +33,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    window.savedFiles.push({bucket,key,name:file.name});return {error:null};
  }})},
  rpc:async(name,args)=>{
+ if(name==='bd_invites'){
+   if(args.op==='list')return {data:[]};
+   window.invitePayload=args.p;
+   return {data:{token:'a'.repeat(64)}};
+ }
  if(name==='bd_community')return {data:discussion};
  if(name==='bd_topic')return {data:[]};
  if(name==='bd_launch_review')return {data:{units:199,owner_accounts:0,library_files:1,request_files:1,unassigned_files:0,voting_review:1,archive:{files:2312}}};
@@ -98,6 +104,20 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const click=name=>p.getByRole('button',{name,exact:true}).click();
  const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.locator('.hero').waitFor();await fit();
+ if(board){
+   await click('Invite someone');
+   await p.fill('[name=email]','owner@example.invalid');
+   await p.fill('[name=unit]','ps111');
+   await click('Create invite link');
+   await p.locator('[readonly]').waitFor();await fit();
+   assert.equal(await p.inputValue('[readonly]'),'https://portal.example.invalid/#invite='+'a'.repeat(64));
+   assert.equal(await p.evaluate(()=>window.invitePayload.unit),'PS111');
+   await p.selectOption('[name=access]','admin');
+   p.once('dialog',dialog=>dialog.accept());
+   await click('Create invite link');
+   await p.locator('[readonly]').waitFor();
+   assert.deepEqual(await p.evaluate(()=>window.invitePayload),{access:'admin',email:'owner@example.invalid'});
+ }else assert.equal(await p.getByText('Invite someone').count(),0);
  await click('Requests');assert.equal(await p.locator('img').count(),0);
  if(board){
  await click('Board tools');await click('Properties');
@@ -181,6 +201,19 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  }
  await click('Notifications (1)');await fit();await click('Mark read');await click('Notifications');
  await click('Sign out');await p.locator('#login').waitFor();assert.equal(await p.getByText('Fixture').count(),0);
+ await p.evaluate(()=>{
+   history.replaceState(null,'','#invite='+'a'.repeat(64));
+   startPortal({auth:{onAuthStateChange(){},signInWithPassword:async()=>({}),getSession:async()=>({data:{session:null}})},
+     functions:{invoke:async()=>({data:{result:'created'}})},
+     rpc:async(name,args)=>{window.accepted=[name,args.token];return {}}});
+ });
+ await p.fill('[name=email]','owner@example.invalid');
+ await p.fill('[name=password]','sample-password');
+ await fit();
+ await click('Create account & join');
+ await p.locator('#login').waitFor();
+ assert.deepEqual(await p.evaluate(()=>window.accepted),['bd_accept_invite','a'.repeat(64)]);
+ assert.equal(new URL(p.url()).hash,'');
  assert.deepEqual(errors,[]);console.log(width,board?'board':'owner','passed');await p.close();
  }
  }finally{await browser.close()}

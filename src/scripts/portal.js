@@ -1,3 +1,4 @@
+import { invitePanel, joinPortal } from './invitations.js';
 import { workflowsPanel } from './workflows.js';
 import { communityPanel } from './community.js';
 import { communicationsPanel } from './communications.js';
@@ -85,7 +86,7 @@ export function startPortal(client){
     const {board,entries,requests,units}=data;
     const tabs=['Home','Announcements','Calendar','Library','Requests'];
     const communityPages=['Discussions','Surveys','Proxy register','Launch review'];
-    const tools=board?['Discussions','Surveys','Unit review']:[];
+    const tools=board?['Invitations','Discussions','Surveys','Unit review']:[];
     if(data.archive)tools.unshift('Properties','Archive');
     if(data.community?.president)tools.push('Proxy register','Launch review');
     const unread=data.communications?.feed.filter(item=>item.unread).length||0;
@@ -103,6 +104,7 @@ export function startPortal(client){
       body=`<div class="hero"><small>Barrier Dunes · Cape San Blas</small><h1>${board?'Board workspace':'Welcome home'}</h1>
         <p>${board?'Private preview · Homeowner delivery paused':units.map(esc).join(' · ')}</p>
         ${button('page',open.length+' open request'+(open.length===1?'':'s'),'Requests')}
+        ${board?button('page','Invite someone','Invitations'):''}
         ${board?button('page',(data.review||[]).filter(u=>u.voting_labels!==1).length+' voting designations to review','Unit review'):''}</div>
       <div class="columns"><section><h2>Latest updates</h2>${[...latest.map(n=>({...n,kind:'notice',created_at:n.stamp})),...entries.filter(e=>e.kind==='notice'&&e.audience!=='draft'&&!data.communications?.notices.some(n=>n.id===e.id))].slice(0,3).map(n=>`<article><small>${date(n.created_at,true)} ET</small><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`).join('')||empty('No announcements yet.')}</section>
       <section><h2>Upcoming events</h2>${entries.filter(e=>e.starts_at&&!e.archived&&Date.parse(e.starts_at)>=Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)).slice(0,3).map(entry).join('')||empty('No upcoming events.')}</section></div>`;
@@ -120,6 +122,8 @@ export function startPortal(client){
       body=ownerProperties(units,requests,esc);
     }else if(page==='Archive' && data.archive){
       body=archiveMarkup;
+    }else if(page==='Invitations'&&board){
+      body='<section id="invitations"></section>';
     }else if(page==='Unit review'&&board){
       body=`<h1>Unit review</h1><p>Counts reflect imported group labels. Voting eligibility requires separate approval.</p>
       <label>Find a unit<input type="search" id="find-unit" placeholder="Unit code"></label><ul id="rows">${review()}</ul>`;
@@ -128,9 +132,11 @@ export function startPortal(client){
       body=`<h1>${esc(page)}</h1>${list.map(entry).join('')||empty('Nothing here yet.')}`;
     }
     const navButton=t=>`<button data-do="page" data-value="${t}" aria-current="${t===page?'page':'false'}">${t}</button>`;
-    content.innerHTML=`<div class="line"><strong>${board?`<a href="${esc(shell.dataset.admin)}">← HOA admin</a>`:'Owner portal'}</strong><div>${notifications}${button('refresh','Refresh')}${button('logout','Sign out')}</div></div>
+    content.innerHTML=`<div class="line"><strong>${board?'HOA portal':'Owner portal'}</strong><div>${notifications}${button('refresh','Refresh')}${button('logout','Sign out')}</div></div>
     <nav aria-label="Portal">${tabs.map(navButton).join('')}${tools.length?`<button data-do="tools" aria-controls="board-tools" aria-expanded="${boardToolsOpen||tools.includes(page)}">Board tools</button>`:''}</nav>
     ${tools.length?`<nav id="board-tools" aria-label="Board tools" ${boardToolsOpen||tools.includes(page)?'':'hidden'}>${tools.map(navButton).join('')}</nav>`:''}${body}`;
+    const invites=content.querySelector('#invitations');
+    if(invites)invitePanel(invites,client,data.review||[],esc,run,fail);
     const remember=id=>{panelSelection=id?{id}:null};
     const workflows=shell.querySelector('#workflows');
     if(workflows)workflowsPanel(workflows,client,data,esc,page,load,alert,panelSelection,remember);
@@ -200,5 +206,7 @@ export function startPortal(client){
     if(event==='SIGNED_OUT'||(viewer&&session?.user.id!==viewer))clear();
   });
   window.addEventListener('pageshow',e=>{if(e.persisted){clear();run(load)}});
-  run(load);
+  const token=new URLSearchParams(location.hash.slice(1)).get('invite');
+  if(token!==null)joinPortal(content,client,token,run,fail,load);
+  else run(load);
 }

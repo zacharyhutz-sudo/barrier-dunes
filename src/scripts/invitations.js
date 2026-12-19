@@ -10,7 +10,7 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
       <p id="access-note"></p>
       <button class="primary">Create invite link</button>
     </form>
-    <article hidden><h3>Link ready</h3><p></p><input readonly aria-label="Private invite link"><button type="button">Copy link</button></article>
+    <article hidden><h3>Link ready</h3><p></p><input readonly aria-label="Private invite link"><button type="button">Copy link</button><button type="button" hidden id="send-invite">Email invitation</button></article>
     <details class="workflow-details"><summary>Invite multiple owners</summary>
       <form id="bulk">${permissions.reports?'<button type="button" id="fill-roster">Load unregistered owners</button>':''}<label>One unit and email per line<textarea name="rows" required rows="6" placeholder="PS111, owner@example.com"></textarea></label>
       <p>Only matching owner records qualify. New links replace pending links. Download the results before leaving and share each link individually.</p>
@@ -22,7 +22,8 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
   const form=root.querySelector('form'), {access,unit}=form.elements;
   const result=root.querySelector('article'), copy=result.querySelector('button'), field=result.querySelector('input');
   const list=root.querySelector('#access-list');
-  function reset(){ result.hidden=true; field.value=''; copy.textContent='Copy link' }
+  const send=root.querySelector('#send-invite');
+  function reset(){ send.hidden=true;send.onclick=null;result.hidden=true; field.value=''; copy.textContent='Copy link' }
   form.oninput=reset;
   function describe(){
     unit.disabled=!['owner','rental'].includes(access.value);
@@ -97,6 +98,18 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
       if(error)fail(error.message==='Owner mismatch'?'No unlinked roster contact matches this email and unit. Check the property roster.':'Could not create this invite. Check the email and existing permissions.');
       field.value=location.origin+location.pathname+'#invite='+data.token;
       result.querySelector('p').textContent='Send privately to '+p.email+' only. Anyone with this link and email could register. Single use, expires in 7 days.';
+      const link=field.value;
+      Promise.resolve(client.rpc('bd_mail',{op:'status'})).then(({data:settings})=>{
+        if(settings?.mode!=='live'||field.value!==link)return;
+        send.hidden=false;
+        send.onclick=()=>run(async()=>{
+          if(!confirm('Email this private invitation to '+p.email+'?'))return;
+          const {error}=await client.rpc('bd_mail',{op:'invite',p:{token:data.token}});
+          if(error)fail('Unable to queue. Check the invitation, exclusions and delivery history.');
+          send.hidden=true;
+          result.querySelector('p').textContent='Invitation queued. Check Notifications for email activity.';
+        });
+      }).catch(()=>{});
       result.hidden=false;
       result.scrollIntoView({block:'nearest'});
       await refresh();

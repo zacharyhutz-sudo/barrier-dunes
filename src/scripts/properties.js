@@ -292,7 +292,7 @@ export async function accountPanel(root,client,esc,admin,directoryOnly=false) {
         <label>Contact email<input name="email" type="email" maxlength="320" value="${esc(user.email)}"></label>
         <label>Phone<input name="phone" type="tel" maxlength="60" value="${esc(user.phone)}"></label>
         <label>Mailing address<textarea name="mailing" maxlength="500">${esc(user.mailing)}</textarea></label>
-        <label class="check"><input type="checkbox" name="updates" ${user.updates?'checked':''}>Receive community email updates when delivery opens</label>
+        <label class="check"><input type="checkbox" name="updates" ${user.updates?'checked':''}>Receive community updates at my sign-in email</label>
         <label class="check"><input type="checkbox" name="listed" ${user.listed?'checked':''}>Share my name and unit with other owners</label>
         <label class="check"><input type="checkbox" name="share_email" ${user.share_email?'checked':''}>Include my email when listed</label>
         <label class="check"><input type="checkbox" name="share_phone" ${user.share_phone?'checked':''}>Include my phone when listed</label>

@@ -29,6 +29,43 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
     return audiences[audience];
   };
 
+  async function mailControls(box) {
+    const request=async(op,p={})=>{
+      const {data,error}=await client.rpc('bd_mail',{op,p});
+      if(error||!data?.mode)throw Error();
+      return data;
+    };
+    function paint(m){
+      if(!box.isConnected)return;
+      box.innerHTML=`<h3>Email notifications</h3>
+        <p>Delivery · ${m.mode==='live'?'Live mode':m.mode==='simulator'?'AWS simulator only':'Off'}</p>
+        <p>Send community updates to my sign-in email. Private details stay in the portal.</p>
+        <button type="button" data-mail="subscribe">${m.subscribed?'Turn off email updates':'Turn on email updates'}</button>
+        ${m.manage?`<details><summary>Delivery settings</summary>
+        <p>Changing modes cancels pending messages. Live delivery also requires the server switch.</p>
+        ${['off','simulator','live'].map(mode=>`<button type="button" data-mail="mode" value="${mode}" ${mode===m.mode?'disabled':''}>${mode==='off'?'Off':mode==='live'?'Live':'Simulator'}</button>`).join('')}
+        <p>${esc(m.health||'No connection check yet.')}</p>
+        ${m.mode==='simulator'?['success','bounce','complaint'].map(x=>`<button type="button" data-mail="test" value="${x}">Test ${x}</button>`).join(''):''}
+        </details>`:''}
+        ${state.board?`<details><summary>Recent email activity</summary><p>Accepted means AWS received the message. Inbox delivery is unconfirmed.</p>
+        ${(m.history||[]).map(row=>`<p>${localDate(row.due)} · ${esc(row.kind)} · ${row.total} ${esc(row.state)} ${esc(row.reason)}</p>`).join('')||'No messages queued.'}</details>`:''}`;
+      box.onclick=async event=>{
+        const target=event.target.closest('[data-mail]');
+        if(!target)return;
+        const op=target.dataset.mail;
+        if(op==='mode'&&!confirm('Switch to '+target.value+' mode and cancel all pending emails?'))return;
+        box.inert=true;
+        try{
+          const next=await request(op,{enabled:!m.subscribed,mode:target.value,scenario:target.value});
+          paint(next);
+          showMessage(op==='test'?'Simulator test queued. Refresh in a minute to check status.':'Email settings saved.');
+        }catch{showMessage('Unable to save. Refresh and try again.')}
+        finally{box.inert=false}
+      };
+    }
+    try{paint(await request('status'))}catch{box.textContent='Email settings unavailable.'}
+  }
+
   function renderInbox() {
     const unread = feed.filter(item => item.unread).length;
     const cards = feed.map((item,index) => `<article class="${item.unread ? 'unread' : ''}">
@@ -39,13 +76,14 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
       ${item.item_type==='request'?`<button data-do="ticket" data-value="${esc(item.item_id)}">Open request</button>`:item.item_type==='topic'?'<button data-do="page" data-value="Discussions">Discussion Forum</button>':item.item_type==='event'?'<button data-do="page" data-value="Calendar">Events</button>':''}
     </article>`).join('');
     root.innerHTML=`<div class="line"><h1>Notifications</h1>${unread?button('read-all','Mark all read'):''}</div>
+      <article id="mail-controls"></article>
       ${cards||'<p class="quiet">You’re all caught up.</p>'}`;
   }
 
   function renderList() {
     const filters=['Current','Draft','On hold','Scheduled','Published','Board only','Archived'];
     root.innerHTML=`<div class="line"><h1>Announcements</h1>${button('new','New draft','','primary')}</div>
-      <p>Posts appear in the portal for the selected audience. Email is off.</p>
+      <p>Posts appear in the portal for the selected audience. Email options are available when delivery is enabled.</p>
       <div class="property-tools"><label>Search<input type="search" name="search" placeholder="Title or message" value="${esc(search)}"></label>
       <label>Status<select name="filter">${filters.map(f=>`<option ${f===selectedFilter?'selected':''}>${f}</option>`).join('')}</select></label></div>
       <div id="notice-list"></div>`;
@@ -85,12 +123,16 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
         <p id="reach"></p>
         <label>Optional date and time · Eastern<input name="when" type="datetime-local" value="${esc(item.state==='posted'&&!item.scheduled?'':item.local)}"></label>
         <p id="delivery-details"></p>
+        <label hidden id="email-option"><input type="checkbox" name="notify" disabled> Email a sign-in reminder when published</label>
         ${item.state==='posted'?'<p>Saving as a draft withdraws the current post or schedule.</p>':''}
         <div class="notice-actions"><button type="submit">Save draft</button>${button('preview','Preview','','primary')}</div>
         <div id="notice-preview" hidden></div>
       </form>`;
     const form=root.querySelector('form');
-    const {audience,scope,when}=form.elements;
+    const {audience,scope,when,notify}=form.elements;
+    if(state.board)Promise.resolve(client.rpc('bd_mail',{op:'status'})).then(({data})=>{
+      if(data?.mode==='live'){notify.disabled=false;root.querySelector('#email-option')?.removeAttribute('hidden')}
+    }).catch(()=>{});
     const preview=root.querySelector('#notice-preview');
     function options() {
       const choices=audience.value==='street'?Object.entries(streets):
@@ -110,7 +152,7 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
         (counts.accounts??0)+' active accounts · '+counts.contacts+' roster records across '+counts.units+' units';
       root.querySelector('#delivery-details').textContent=board
         ? (when.value?'The board post will appear in the portal at the selected time.':'The board post will appear in the portal after confirmation.')
-        : 'Only active portal accounts in this group can see a published post. No emails will be sent.';
+        : 'Only active portal accounts in this group can see a published post. Email requires a separate selection.';
     }
     options();
     update();
@@ -124,9 +166,20 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
       const board=p.audience==='board';
       preview.innerHTML=`<article><small>${esc(audienceName(p.audience,p.scope))} · ${p.when?esc(p.when.replace('T',' '))+' ET':'Now'}</small>
         <h3>${esc(p.title)}</h3><p>${esc(p.body)}</p>
+        ${p.notify?'<section><h3>Email preview</h3><p>Barrier Dunes HOA | New HOA announcement</p><p>Sign in to your community portal to view the details.</p><strong>Open HOA portal</strong><p id="email-count">Checking eligible recipients…</p></section>':''}
         ${button('confirm',board?(p.when?'Schedule board post':'Post to board'):'Place on hold','','primary')}
         ${board?'':button('publish',p.when?'Schedule portal post':'Publish to portal','','primary')}
         ${button('revise','Keep editing')}</article>`;
+      if(p.notify){
+        const counter=preview.querySelector('#email-count');
+        const publish=preview.querySelector(board?'[data-comms=confirm]':'[data-comms=publish]');
+        publish.disabled=true;
+        Promise.resolve(client.rpc('bd_mail',{op:'count',p:{audience:p.audience,scope:p.scope}})).then(({data})=>{
+          if(!Number.isInteger(data))throw Error();
+          counter.textContent=data+' eligible email recipients · rechecked at send time';
+          publish.disabled=false;
+        }).catch(()=>{counter.textContent='Could not verify recipients. Uncheck email to publish without it.'});
+      }
       preview.hidden=false;
       preview.scrollIntoView({block:'nearest'});
     };
@@ -145,6 +198,7 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
     const payload={...p,id:editing.id,revision:editing.revision,state:destination};
     const result=destination==='posted'?(p.when?'Portal post scheduled.':'Published in the portal.'):
       destination==='held'?'Saved on hold.':'Draft saved.';
+    if(destination==='posted'&&p.notify)return submit('bd_mail',{op:'publish',p:payload},result+' Email requested for eligible subscribers.');
     return submit('bd_notice_save',{p:payload},result);
   }
 
@@ -195,5 +249,5 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
       submit('bd_read_updates',{items},'Marked read.');
     }
   };
-  if(inbox)renderInbox();else renderList();
+  if(inbox){renderInbox();mailControls(root.querySelector('#mail-controls'))}else renderList();
 }

@@ -88,6 +88,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    return {data:p.id};
  }
  
+ if(name==='bd_mail'){
+   if(args.op==='count')return {data:2};
+   if(args.op==='subscribe')window.subscribed=args.p.enabled;
+   if(args.op==='invite')window.mailed=args.p.token;
+   if(args.op==='publish')name='bd_notice_save';
+   else return {data:{mode:'live',manage:board,subscribed:window.subscribed}};
+ }
  if(name==='bd_communications')return {data:updates};
  if(name==='bd_read_updates'){assertRead(args.items);updates.feed[0].unread=false;return {error:null}}
  function assertRead(items){if(items.length!==1||items[0].item_id!=='r')throw Error('Incorrect receipt')}
@@ -143,6 +150,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    await p.locator('[readonly]').waitFor();await fit();
    assert.equal(await p.inputValue('[readonly]'),'https://portal.example.invalid/#invite='+'a'.repeat(64));
    assert.equal(await p.evaluate(()=>window.invitePayload.unit),'PS111');
+   p.once('dialog',dialog=>dialog.accept());
+   await click('Email invitation');
+   await p.waitForFunction(()=>window.mailed==='a'.repeat(64));
    await p.selectOption('[name=access]','admin');
    p.once('dialog',dialog=>dialog.accept());
    await click('Create invite link');
@@ -251,12 +261,16 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    await click('Preview');await fit();assert.equal(await p.getByText('Post to board').count(),0);
    await click('Place on hold');await p.locator('.tag.flag').waitFor();
    await click('Edit');await p.selectOption('[name=audience]','board');
-   await p.fill('[name=when]','2031-06-01T10:00');await click('Preview');
+   await p.fill('[name=when]','2031-06-01T10:00');await p.check('[name=notify]');await click('Preview');
+   await p.getByText(/2 eligible email recipients/).waitFor();
    await click('Schedule board post');await p.locator('#notice-list .tag').filter({hasText:'Scheduled'}).waitFor();
    await click('Cancel schedule');await click('Confirm archive');await p.getByText('No announcements in this view.').waitFor();
    assert.deepEqual(await p.evaluate(()=>window.calls.slice(-3)),['held','posted','archived']);
  }
- await click('Notifications (1)');await fit();await click('Mark read');await click('Notifications');
+ await click('Notifications (1)');await fit();
+ await click('Turn on email updates');await click('Turn off email updates');
+ assert.equal(await p.getByText('Delivery settings').count(),board?1:0);
+ await click('Mark read');await click('Notifications');
  await click('Sign out');await p.locator('#login').waitFor();assert.equal(await p.getByText('Fixture').count(),0);
  await p.evaluate(()=>{
    history.replaceState(null,'','#invite='+'a'.repeat(64));

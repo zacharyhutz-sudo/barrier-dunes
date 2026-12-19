@@ -25,7 +25,7 @@ Deno.serve(async req=>{
    if(!res.ok)return done(503);
   }
   const event=confirm?{event_name:"Confirmed",ses_id:""}:eventFrom(m.Message);
-  if(!event)return done(204);
+  if(!event){console.info("Acknowledged signed SNS message without a portal event");return done(204)}
   const key=env("SUPABASE_SERVICE_ROLE_KEY");
   const res=await fetch(env("SUPABASE_URL")+"/rest/v1/rpc/bd_mail_feedback",{
    method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},

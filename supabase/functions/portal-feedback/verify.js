@@ -24,7 +24,10 @@ export async function authentic(m){
  return verify("RSA-SHA256",Buffer.from(data),cert.publicKey,Buffer.from(m.Signature,"base64"));
 }
 export function eventFrom(message){
- const e=JSON.parse(message);
+ // Signed SNS setup messages can be plain text. Retrying cannot turn them into SES events.
+ let e;
+ try{e=JSON.parse(message)}catch{return null}
+ if(!e||typeof e.mail?.source!=="string")return null;
  if(!["Delivery","Bounce","Complaint","Reject"].includes(e.eventType)||
     typeof e.mail?.messageId!=="string"||!["notifications@barrierdunes.org","barrier dunes hoa <notifications@barrierdunes.org>"].includes(e.mail.source?.toLowerCase()))return null;
  return {event_name:e.eventType,ses_id:e.mail.messageId};

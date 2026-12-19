@@ -59,3 +59,9 @@ test('Feedback keeps only SES IDs and outcomes for the HOA sender',()=>{
  assert.equal(eventFrom(JSON.stringify({eventType:'Open',mail})),null);
  assert.equal(eventFrom(JSON.stringify({eventType:'Delivery',mail:{...mail,source:'other@example.invalid'}})),null);
 });
+
+test('Signed setup notices without an SES event do not trigger retries',()=>{
+ for(const message of ['Topic validation','null','{}','{"eventType":"Delivery","mail":{"source":42}}']){
+  assert.equal(eventFrom(message),null);
+ }
+});

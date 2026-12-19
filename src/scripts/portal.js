@@ -63,7 +63,8 @@ export function startPortal(client){
       next.board||next.member||next.units.length?client.rpc('bd_community'):{data:null}]);
     if(id!==generation)return;
     next.communications=communications.data;
-    next.archive=access.data===true;
+    next.permissions??={units:access.data===true,archive:access.data===true,reports:access.data===true,launch:community.data?.president,elections:community.data?.president,appoint:community.data?.president};
+    next.archive=next.permissions.archive;
     next.community=community.data;
     clearTimeout(noticeTimer);
     const upcoming=(communications.data?.notices||[]).filter(n=>n.scheduled).map(n=>Date.parse(n.publish_at)).filter(Number.isFinite);
@@ -77,7 +78,7 @@ export function startPortal(client){
       },Math.min(delay,2147483647));
     }
     if(surveyLink)page='Surveys';
-    if(fromDashboard && next.archive)page='Properties';
+    if(fromDashboard && next.permissions.units)page='Properties';
     fromDashboard=false;
     data=next;render();
   }
@@ -99,13 +100,15 @@ export function startPortal(client){
     if(data.ops||units.length||data.rentals?.length||data.tech)tabs.push('Requests');
     if(!board&&(units.length||data.member))tabs.push('Discussions');
     if(!board&&(units.length||data.member||data.rentals?.length))tabs.push('Surveys');
-    if(units.length&&!data.community?.president)tabs.push('Proxy voting');
+    if(units.length&&!data.permissions.elections)tabs.push('Proxy voting');
     const communityPages=['Discussions','Board polls','Proxy register','Launch review'];
     const tools=board?['Reports','Invitations','Discussions','Surveys','Unit review']:[];
     if(data.ops&&!board)tabs.push('Unit review');
-    if(data.archive)tools.unshift('Properties','Archive');
+    if(data.archive)(board?tools:tabs).unshift('Archive');
+    if(data.permissions.units)(board?tools:tabs).unshift('Properties');
     if(board&&data.community?.polls?.length)tools.push('Board polls');
-    if(data.community?.president)tools.push('Proxy voting','Proxy register','Launch review');
+    if(data.permissions.elections)tools.push('Proxy voting','Proxy register');
+    if(data.permissions.launch)tools.push('Launch review');
     const unread=data.communications?.feed.filter(item=>item.unread).length||0;
     const latest=(data.communications?.feed||[]).filter(item=>item.item_type==='notice');
     const role=data.community?.president?'President':board?'Portal admin':data.ops?'Property manager':data.member?'Board member':data.tech?'Maintenance':units.length?'Owner portal':'Rental manager';
@@ -147,7 +150,7 @@ export function startPortal(client){
       body='<section id="workflows"></section>';
     }else if(communityPages.includes(page)&&(board||page==='Discussions')){
       body='<section id="community-workspace"></section>';
-    }else if(page==='Properties' && data.archive){
+    }else if(page==='Properties' && data.permissions.units){
       body='<section id="properties"></section>';
     }else if(['Account','Directory'].includes(page) && units.length){
       body='<section id="account"></section>';
@@ -183,7 +186,7 @@ export function startPortal(client){
     const reports=content.querySelector('#reports');
     if(reports)reportPanel(reports,client,data,esc);
     const invites=content.querySelector('#invitations');
-    if(invites)invitePanel(invites,client,data.review||[],esc,run,fail,panelSelection,data.archive);
+    if(invites)invitePanel(invites,client,data.review||[],esc,run,fail,panelSelection,data.community?.president,data.permissions);
     const remember=id=>{panelSelection=id?{id}:null};
     const workflows=shell.querySelector('#workflows');
     if(workflows)workflowsPanel(workflows,client,data,esc,page,load,alert,panelSelection,remember);
@@ -193,7 +196,7 @@ export function startPortal(client){
     if(panel)communicationsPanel(panel,client,data,esc,streets,page==='Notifications',load,alert);
     const properties=shell.querySelector('#properties');
     if(properties){
-      propertyPanel(properties,client,esc,shell.dataset.admin,requests,rows=>{data.review=rows},initialUnit);
+      propertyPanel(properties,client,esc,shell.dataset.admin,requests,rows=>{data.review=rows},initialUnit,board,data.community?.president===true);
       initialUnit='';
     }
     const account=shell.querySelector('#account');

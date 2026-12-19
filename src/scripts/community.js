@@ -12,7 +12,7 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
   const submit=(op,p,success)=>save('bd_community_work',{op,p},success);
   const stateData=state.community;
   if(!stateData){root.innerHTML='<p>Unable to load this section. Refresh to try again.</p>';return}
-  const {topics,polls,proxies,president}=stateData;
+  const {topics,polls,proxies}=stateData;
   const meetings=state.entries.filter(e=>e.kind==='event');
   let topic=null,selectedProxy=null;
   const buttons=(label,action)=>`<button class="primary">${label}</button>${button('back','Cancel',action||'')}`;
@@ -103,9 +103,9 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
   function list(){
     if(page==='Discussions')return topicList();
     if(page==='Board polls')return surveys();
-    if(page==='Proxy register'&&president)return proxyRegister();
-    if(page==='Launch review'&&president)return launchReview();
-    root.innerHTML='<p>This section requires president access.</p>';
+    if(page==='Proxy register'&&state.permissions.elections)return proxyRegister();
+    if(page==='Launch review'&&state.permissions.launch)return launchReview();
+    root.innerHTML='<p>This section requires additional permissions.</p>';
   }
 
   root.addEventListener('click',event=>{

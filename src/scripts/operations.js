@@ -31,7 +31,8 @@ export function dashboard(data,esc,date){
 export function reportPanel(root,client,data,esc){
   const names={requests:'Service requests',units:'Unit directory',posts:'Announcement engagement',storage:'Portal storage',participation:'Survey participation',responses:'Survey results'};
   if(data.community?.polls?.length)names.surveys='Earlier board poll results';
-  if(data.archive)Object.assign(names,{elections:'Election participation',contacts:'Phone & email directory',mailing:'Imported mailing addresses',voting:'Voting eligibility',registrations:'Registration history',activity:'Activity log',exclusions:'Email exclusions',history:'Original service history'});
+  if(data.permissions.elections)names.elections='Election participation';
+  if(data.permissions.reports)Object.assign(names,{contacts:'Phone & email directory',mailing:'Imported mailing addresses',voting:'Voting eligibility',registrations:'Registration history',activity:'Activity log',exclusions:'Email exclusions',history:'Original service history'});
   root.innerHTML=`<div class="line"><h1>Reports</h1><button class="primary" disabled>Export CSV</button></div>
     <div class="property-tools"><label>Report<select>${Object.entries(names).map(([key,label])=>`<option value="${key}">${esc(label)}</option>`).join('')}</select></label>
     <label>Filter rows<input type="search" placeholder="Search any column"></label></div>

@@ -16,7 +16,7 @@ const maps = code => 'https://www.google.com/maps/search/?api=1&query=' +
 const plural = (n,word) => n+' '+word+(n===1?'':'s');
 const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g,'');
 
-export function propertyPanel(root,client,esc,admin,requests,onRefresh,initial='') {
+export function propertyPanel(root,client,esc,admin,requests,onRefresh,initial='',canInvite=true,website=false) {
   let state;
   let current;
   let selected = initial;
@@ -139,7 +139,7 @@ export function propertyPanel(root,client,esc,admin,requests,onRefresh,initial='
       <h3>${esc(name)}</h3><p>${[email,phone].filter(Boolean).map(esc).join('<br>')||'No contact details'}</p>
       ${action('edit','Edit',id)}
       ${owner && (!voter || votes(current)>1)?action('vote','Set voting owner',id):''}
-      ${person.linked?'<span class="tag">Linked account</span>':(owner||relationship==='Manager')&&email?`<button type="button" data-do="invite-contact" data-email="${esc(email)}" data-role="${owner?'owner':'rental'}" data-value="${esc(current.code)}">Invite to portal</button>`:''}
+      ${person.linked?'<span class="tag">Linked account</span>':canInvite&&(owner||relationship==='Manager')&&email?`<button type="button" data-do="invite-contact" data-email="${esc(email)}" data-role="${owner?'owner':'rental'}" data-value="${esc(current.code)}">Invite to portal</button>`:''}
       ${held?action('cancel','Cancel hold',id):''}
       ${owner?action('transfer','Transfer',id):''}
       ${action('end','Deactivate',id)}
@@ -204,7 +204,7 @@ export function propertyPanel(root,client,esc,admin,requests,onRefresh,initial='
         ${votes(u)?action('clear_vote','Clear vote'):''}
         ${action('pin',u.lat==null?'Place pin':'Edit pin')}
         ${action('link',linked?'Change link':'Link maintenance')}
-        ${linked?`<a href="${esc(admin)}?tracking=${linked.id}">Open maintenance ↗</a>`:''}
+        ${website&&linked?`<a href="${esc(admin)}?tracking=${linked.id}">Open maintenance ↗</a>`:''}
       </div>
       ${u.vote_review?'<p class="quiet">An imported contact has a voting label without an owner role. Verify the relationship before designating a voter.</p>':''}
       ${votes(u)!==1?'<p class="tag flag">Review the voting designation</p>':''}

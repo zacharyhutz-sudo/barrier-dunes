@@ -90,10 +90,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  
  if(name==='bd_mail'){
    if(args.op==='count')return {data:2};
+   if(args.op==='preview')window.testMail=args.p;
    if(args.op==='subscribe')window.subscribed=args.p.enabled;
    if(args.op==='invite')window.mailed=args.p.token;
    if(args.op==='publish')name='bd_notice_save';
-   else return {data:{mode:'live',manage:board,subscribed:window.subscribed}};
+   else return {data:{mode:document.querySelector('#mail-controls')?'off':'live',manage:board,subscribed:window.subscribed}};
  }
  if(name==='bd_communications')return {data:updates};
  if(name==='bd_read_updates'){assertRead(args.items);updates.feed[0].unread=false;return {error:null}}
@@ -269,6 +270,12 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  }
  await click('Notifications (1)');await fit();
  await click('Turn on email updates');await click('Turn off email updates');
+ assert.equal(await p.getByRole('button',{name:'Send test email'}).count(),board?1:0);
+ if(board){
+   await click('Send test email');
+   await p.waitForFunction(()=>window.testMail);
+   assert.equal(await p.evaluate(()=>window.testMail.address),undefined);
+ }
  assert.equal(await p.getByText('Delivery settings').count(),board?1:0);
  await click('Mark read');await click('Notifications');
  await click('Sign out');await p.locator('#login').waitFor();assert.equal(await p.getByText('Fixture').count(),0);

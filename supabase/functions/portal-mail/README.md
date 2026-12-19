@@ -1,6 +1,6 @@
 # Barrier Dunes HOA email
 
-Use the verified barrierdunes.org identity in us-east-2. The dedicated sender is notifications@barrierdunes.org. Ensure the HOA monitors feedback forwarding or configures SES event notifications. Keep account-level suppression enabled for both hard bounces and complaints. SES suppresses subsequent deliveries to those addresses. Portal history records submission to SES, not actual inbox delivery or individual feedback events.
+Use the verified barrierdunes.org identity in us-east-2. The dedicated sender is notifications@barrierdunes.org. Ensure the HOA monitors feedback forwarding or configures SES event notifications. Keep account-level suppression enabled for both hard bounces and complaints. SES suppresses subsequent deliveries to those addresses. History distinguishes SES acceptance from subsequent feedback. A Delivery event means acceptance by the recipient mail server. It cannot confirm inbox placement.
 
 1. Create a dedicated IAM user without console access. Attach sender-policy.json as an inline policy. Create an access key for an application outside AWS. Do not use SMTP or root credentials.
 2. In the barrier-dunes-admin project, set Edge Function secrets BD_SES_ACCESS_KEY_ID and BD_SES_SECRET_ACCESS_KEY. Keep BD_SES_ALLOW_LIVE unset. Never put keys in Astro, Git, client storage or chat.
@@ -11,3 +11,11 @@ Use the verified barrierdunes.org identity in us-east-2. The dedicated sender is
 The scheduler calls the Edge Function with a single-use 55-second ticket. Deploy portal-mail with gateway JWT checks disabled only for this function. Its custom authentication requires the ticket before AWS access. Update the project URL in the migration if deploying to another project. The worker handles up to 25 jobs per minute. Unknown sends require manual investigation to avoid duplicates. Unsent jobs expire 24 hours after their due date. Completed queue records expire after 90 days. Monitor recent activity and cron failures.
 
 For a local check run node --test tests/*.test.js and npm run build. With Playwright and Chromium available run node tests/portal-browser.cjs and node tests/portal-roles.cjs. These use fixtures and never send email.
+
+## Private test and feedback
+
+With community delivery Off, a portal admin can select Notifications and Send test email. Each test is addressed solely to the caller's verified sign-in address, checked again at dispatch. There is a two-minute cooldown. The job expires after ten minutes. The sender uses the portal icon and has no private content.
+
+Deploy portal-feedback with gateway JWT checks disabled for this receiver. It verifies SNS v2 signatures, the regional signing certificate source and the topic ARN against the account returned by STS. Create a CloudFormation stack in us-east-2 using public/barrier-dunes-feedback.yaml in the SES account. This creates a dedicated SNS topic, a publish policy for the existing configuration set, an HTTPS subscription and an SES event destination. It does not grant additional access to the sender. Verify that the subscription is confirmed and the event destination is enabled. The existing configuration set must be the default on the verified sender identity. Keep feedback forwarding monitored until the event path is validated.
+
+Run the simulator scenarios and confirm delivery, bounce and complaint entries in Recent email activity. Return the switch to Off. The webhook stores only the outcome and timestamp on matching SES IDs. Account suppression remains enforced by SES. Delivery feedback does not turn on live email.

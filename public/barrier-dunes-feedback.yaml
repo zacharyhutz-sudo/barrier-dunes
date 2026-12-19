@@ -1,0 +1,43 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Barrier Dunes HOA delivery, rejection, bounce and complaint feedback in us-east-2
+Resources:
+  FeedbackTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: barrier-dunes-portal-feedback
+      SignatureVersion: '2'
+  FeedbackPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref FeedbackTopic]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ses.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref FeedbackTopic
+            Condition:
+              StringEquals:
+                AWS:SourceAccount: !Ref AWS::AccountId
+                AWS:SourceArn: !Sub 'arn:aws:ses:us-east-2:${AWS::AccountId}:configuration-set/my-first-configuration-set'
+  FeedbackSubscription:
+    Type: AWS::SNS::Subscription
+    DependsOn: FeedbackPolicy
+    Properties:
+      TopicArn: !Ref FeedbackTopic
+      Protocol: https
+      Endpoint: https://cgdpzrkjtfquyxuuzapm.supabase.co/functions/v1/portal-feedback
+      RawMessageDelivery: false
+  SesFeedback:
+    Type: AWS::SES::ConfigurationSetEventDestination
+    DependsOn: FeedbackSubscription
+    Properties:
+      ConfigurationSetName: my-first-configuration-set
+      EventDestination:
+        Name: barrier-dunes-portal-events
+        Enabled: true
+        MatchingEventTypes: [DELIVERY, REJECT, BOUNCE, COMPLAINT]
+        SnsDestination:
+          TopicARN: !Ref FeedbackTopic

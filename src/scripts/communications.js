@@ -41,14 +41,17 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
         <p>Delivery · ${m.mode==='live'?'Live mode':m.mode==='simulator'?'AWS simulator only':'Off'}</p>
         <p>Send community updates to my sign-in email. Private details stay in the portal.</p>
         <button type="button" data-mail="subscribe">${m.subscribed?'Turn off email updates':'Turn on email updates'}</button>
+        ${state.board&&m.mode==='off'?`<p>Try the portal email template using only your verified sign-in address.</p>
+        <button type="button" data-mail="preview">Send test email</button>`:''}
         ${m.manage?`<details><summary>Delivery settings</summary>
         <p>Changing modes cancels pending messages. Live delivery also requires the server switch.</p>
         ${['off','simulator','live'].map(mode=>`<button type="button" data-mail="mode" value="${mode}" ${mode===m.mode?'disabled':''}>${mode==='off'?'Off':mode==='live'?'Live':'Simulator'}</button>`).join('')}
         <p>${esc(m.health||'No connection check yet.')}</p>
         ${m.mode==='simulator'?['success','bounce','complaint'].map(x=>`<button type="button" data-mail="test" value="${x}">Test ${x}</button>`).join(''):''}
         </details>`:''}
-        ${state.board?`<details><summary>Recent email activity</summary><p>Accepted means AWS received the message. Inbox delivery is unconfirmed.</p>
-        ${(m.history||[]).map(row=>`<p>${localDate(row.due)} · ${esc(row.kind)} · ${row.total} ${esc(row.state)} ${esc(row.reason)}</p>`).join('')||'No messages queued.'}</details>`:''}`;
+        ${state.board?`<details><summary>Recent email activity</summary><p>Accepted means AWS received the message. Delivery means the recipient’s mail server accepted it.</p>
+        <p>${m.feedback_connected?'Last feedback connection · '+localDate(m.feedback_connected):'Awaiting AWS feedback connection.'}</p>
+        ${(m.history||[]).map(row=>`<p>${localDate(row.due)} · ${esc(row.kind)} · ${row.total} ${esc(row.feedback||row.state)} ${esc(row.reason)}</p>`).join('')||'No messages queued.'}</details>`:''}`;
       box.onclick=async event=>{
         const target=event.target.closest('[data-mail]');
         if(!target)return;
@@ -58,8 +61,8 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
         try{
           const next=await request(op,{enabled:!m.subscribed,mode:target.value,scenario:target.value});
           paint(next);
-          showMessage(op==='test'?'Simulator test queued. Refresh in a minute to check status.':'Email settings saved.');
-        }catch{showMessage('Unable to save. Refresh and try again.')}
+          showMessage(op==='preview'?'Test queued for your sign-in email. Check your inbox in a minute.':op==='test'?'Simulator test queued. Refresh in a minute to check status.':'Email settings saved.');
+        }catch{showMessage(op==='preview'?'Check recent activity and your verified address. Allow two minutes between tests.':'Unable to save. Refresh and try again.')}
         finally{box.inert=false}
       };
     }

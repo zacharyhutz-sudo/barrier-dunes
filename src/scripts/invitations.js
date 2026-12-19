@@ -1,7 +1,7 @@
 import { downloadRows } from './operations.js';
 const accessNames={owner:'Condo owner',rental:'Rental manager',member:'Board member',tech:'Maintenance staff',manager:'Property manager',admin:'Portal admin'};
 export function invitePanel(root, client, units, esc, run, fail, preset, president, permissions={}) {
-  root.innerHTML = `<h1>Portal invitations</h1><div class="columns"><section>
+  root.innerHTML = `<h1>Portal invitations</h1>${permissions.reports?'<section id="enrollment"></section>':''}<div class="columns"><section>
     <form>
       <label>Email<input type="email" name="email" autocomplete="off" maxlength="254" required></label>
       <label>Access<select name="access">${Object.entries(accessNames).filter(([key])=>key==='admin'?permissions.appoint:permissions.roles||['owner','rental'].includes(key)).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label>
@@ -11,9 +11,9 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
       <button class="primary">Create invite link</button>
     </form>
     <article hidden><h3>Link ready</h3><p></p><input readonly aria-label="Private invite link"><button type="button">Copy link</button><button type="button" hidden id="send-invite">Email invitation</button></article>
-    <details class="workflow-details"><summary>Invite multiple owners</summary>
+    ${permissions.reports?'<details class="workflow-details">':'<details hidden class="workflow-details">'}<summary>Invite multiple owners</summary>
       <form id="bulk">${permissions.reports?'<button type="button" id="fill-roster">Load unregistered owners</button>':''}<label>One unit and email per line<textarea name="rows" required rows="6" placeholder="PS111, owner@example.com"></textarea></label>
-      <p>Only matching owner records qualify. New links replace pending links. Download the results before leaving and share each link individually.</p>
+      <p>One private link per address covers the selected units. Excluded and pending addresses are skipped. Links expire in seven days. Create them only when ready to share.</p>
       <button>Create owner links</button></form>
       <p role="status"></p><button type="button" hidden id="export-links">Download private link CSV</button>
       <div id="results"></div>
@@ -54,7 +54,10 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
       <p>Unit access stays separate. Remove a board or staff role to return to existing unit access.</p>
       <button type="button" data-change="${esc(i.id)}" data-from="${esc(i.access)}">Save role</button></details>`;
   }
+  const panel=root.querySelector('#enrollment');
+  const review=panel?onboardingPanel(panel,client,esc,run,fail,refresh):null;
   async function refresh(){
+    if(review)await review();
     const {data,error}=await client.rpc('bd_invites',{op:'list'});
     if(error){list.textContent='Unable to load access. Refresh to retry.';return}
     list.innerHTML=data.map(i=>`<article><small>${esc(accessNames[i.access]||'Owner')}${i.unit?' · '+esc(i.unit):''}</small>
@@ -100,7 +103,7 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
       result.querySelector('p').textContent='Send privately to '+p.email+' only. Anyone with this link and email could register. Single use, expires in 7 days.';
       const link=field.value;
       Promise.resolve(client.rpc('bd_mail',{op:'status'})).then(({data:settings})=>{
-        if(settings?.mode!=='live'||field.value!==link)return;
+        if(settings?.mode!=='live'||!settings.invitations||field.value!==link)return;
         send.hidden=false;
         send.onclick=()=>run(async()=>{
           if(!confirm('Email this private invitation to '+p.email+'?'))return;
@@ -115,12 +118,12 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
       await refresh();
     });
   };
-  const bulk=root.querySelector('#bulk'),output=root.querySelector('#results'),download=root.querySelector('#export-links'),progress=root.querySelector('details [role=status]');
+  const bulk=root.querySelector('#bulk'),output=root.querySelector('#results'),download=root.querySelector('#export-links'),progress=root.querySelector('#bulk').parentElement.querySelector('[role=status]');
   const fill=root.querySelector('#fill-roster');
   if(fill)fill.onclick=()=>run(async()=>{
-    const {data,error}=await client.rpc('bd_report',{report:'contacts'});
+    const {data,error}=await client.rpc('bd_enrollment',{op:'review'});
     if(error)fail('Could not load the roster.');
-    const rows=data.filter(r=>r.relationship==='Owner'&&!r.registered&&r.email?.includes('@')&&!/[,;\s]/.test(r.email.trim()));
+    const rows=data.rows.filter(r=>['Ready','Expired'].includes(r.status));
     bulk.elements.rows.value=[...new Set(rows.map(r=>r.unit+', '+r.email.trim().toLowerCase()))].join('\n');
     progress.textContent='Review these addresses before creating links. Owners without an email are omitted.';
   });
@@ -129,14 +132,20 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
     const lines=bulk.elements.rows.value.trim().split(/\r?\n/).filter(l=>l.trim());
     const inputs=lines.map(line=>line.trim().split(/[,;\s]+/));
     if(!inputs.length||inputs.some(row=>row.length!==2||!row[1].includes('@'))){progress.textContent='Use one unit and email per line.';return}
-    const unique=new Map(inputs.map(([code,address])=>[code.toUpperCase()+':'+address.toLowerCase(),{unit:code.toUpperCase(),email:address.toLowerCase(),access:'owner'}]));
-    if(!confirm('Generate '+unique.size+' private owner links? This replaces matching pending links.'))return;
+    const unique=new Map();
+    for(const [code,address] of inputs){
+      const email=address.toLowerCase();
+      if(!unique.has(email))unique.set(email,new Set());
+      unique.get(email).add(code.toUpperCase());
+    }
+    if(!confirm('Create '+unique.size+' private owner links? They expire in seven days. No email will be sent.'))return;
     run(async()=>{
       reset();const results=[];
       output.replaceChildren();download.hidden=true;
-      for(const p of unique.values()){
+      for(const [email,codes] of unique){
+        const p={email,unit:[...codes].join(' · ')};
         progress.textContent='Checking '+(results.length+1)+' of '+unique.size+'…';
-        const {data,error}=await client.rpc('bd_invites',{op:'create',p}).catch(()=>({error:true}));
+        const {data,error}=await client.rpc('bd_enrollment',{op:'link',p:{email,units:[...codes]}}).catch(()=>({error:true}));
         const link=data?.token?location.origin+location.pathname+'#invite='+data.token:'';
         const status=link?'Ready':error?.message==='Owner mismatch'?'Check roster':'Check access or retry';
         results.push({unit:p.unit,email:p.email,status,link});
@@ -250,4 +259,96 @@ function permissionSettings(root,client,run,fail){
       };
     }catch{groups=null;body.textContent='Could not load permissions. Close and reopen to retry.'}
   };
+}
+
+function onboardingPanel(box,client,esc,run,fail,refresh){
+  let report,filter='All',search='',offset=0;
+  const size=12;
+  const selected=new Set();
+  async function review(){
+    const {data,error}=await client.rpc('bd_enrollment',{op:'review'});
+    if(!box.isConnected)return;
+    if(error||!data?.rows){box.textContent='Owner onboarding is unavailable. Refresh to retry.';return}
+    report=data;
+    selected.clear();
+    draw();
+  }
+  function draw(){
+    const {rows,enabled,manage,live,subscribers}=report;
+    const count=status=>rows.filter(r=>r.status===status).length;
+    const metrics=[
+      ['Roster records',rows.length],['Registered records',count('Registered')],
+      ['Subscribed accounts',subscribers],['Ready addresses',new Set(rows.filter(r=>r.status==='Ready').map(r=>r.email)).size],
+      ['Pending links',new Set(rows.filter(r=>['Pending','Reminder due'].includes(r.status)).map(r=>r.email)).size],
+      ['Delivery issues',count('Delivery issue')]
+    ];
+    box.innerHTML=`<div class="line"><h2>Owner onboarding</h2><span class="tag ${enabled?'':'flag'}">${enabled?'Invitation email enabled':'Invitation email paused'}</span></div>
+      <div class="enrollment-metrics">${metrics.map(([label,n])=>`<div><b>${n}</b>${label}</div>`).join('')}</div>
+      <details><summary>Review owner roster</summary>
+        <p>Reviewing this list never creates links. Each selected email receives one link for its listed units. Invitations expire after seven days. Reminders are manual and replace the previous link after three days.</p>
+        ${manage&&live?`<button type="button" id="inv-switch">${enabled?'Pause invitation email':'Enable invitation email'}</button>`:''}
+        <div class="property-tools"><label>Find owner email or unit<input type="search" value="${esc(search)}"></label>
+        <label>Enrollment status<select>${['All','Ready','Registered','Pending','Reminder due','Expired','Missing email','Excluded','Delivery issue','Review'].map(x=>`<option ${filter===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
+        <div id="enrollment-rows"></div>
+      </details><p role="status"></p>`;
+    const results=box.querySelector('#enrollment-rows');
+    const toggle=box.querySelector('#inv-switch');
+    if(toggle)toggle.onclick=()=>run(async()=>{
+      if(!confirm(enabled?'Pause invitation emails and cancel unsent invitations?':'Enable invitation email? No invitations will be sent until you select recipients and confirm.'))return;
+      const {error}=await client.rpc('bd_enrollment',{op:'switch',p:{enabled:!enabled}});
+      if(error)fail('Unable to change delivery. Check your permissions and mail mode.');
+      await review();
+    });
+    const groups=new Map();
+    rows.forEach((row,i)=>{
+      const key=row.email?row.status+'|'+row.email:String(i);
+      if(!groups.has(key))groups.set(key,{...row,units:[]});
+      const entry=groups.get(key);
+      if(!entry.units.includes(row.unit))entry.units.push(row.unit);
+    });
+    const all=[...groups.values()];
+    function display(){
+      const matches=all.filter(r=>(filter==='All'||filter===r.status)&&[r.email,...r.units].join(' ').toLowerCase().includes(search.toLowerCase()));
+      const page=matches.slice(offset,offset+size);
+      const op=filter==='Reminder due'?'remind':'send';
+      const selectable=enabled&&['Ready','Expired','Reminder due'].includes(filter);
+      results.innerHTML=`<div class="line"><span>${matches.length} groups · ${matches.length?offset+1:0}–${offset+page.length}</span>
+        <button type="button" data-prev ${offset?'':'disabled'}>Previous</button><button type="button" data-next ${offset+size<matches.length?'':'disabled'}>Next</button></div>
+        ${selectable?'<button type="button" data-select>Select page</button>':enabled?'<p>Filter by Ready, Expired or Reminder due to select recipients.</p>':''}
+        ${page.map((r,i)=>`<article><label class="check">${selectable?`<input type="checkbox" data-index="${i}" ${selected.has(r)?'checked':''}>`:''}<strong>${esc(r.email||'No email')}</strong></label>
+          <div>${esc(r.units.join(' · '))} · ${esc(r.status)}${r.status==='Registered'?(r.subscribed?' · Subscribed':' · No email updates'):''}
+          ${r.delivery?' · '+esc(r.delivery):''}${r.expires?' · '+esc(new Date(r.expires).toLocaleDateString()):''}</div></article>`).join('')}
+        ${selectable?`<button type="button" data-queue class="primary" ${selected.size?'':'disabled'}>Send ${op==='remind'?'reminders':'invitations'} (${selected.size})</button>`:''}`;
+      results.querySelector('[data-prev]').onclick=()=>{offset-=size;display()};
+      results.querySelector('[data-next]').onclick=()=>{offset+=size;display()};
+      if(!selectable)return;
+      const queue=results.querySelector('[data-queue]');
+      results.querySelector('[data-select]').onclick=()=>{page.forEach(r=>selected.add(r));display()};
+      results.querySelectorAll('[data-index]').forEach(input=>input.onchange=()=>{
+        const row=page[Number(input.dataset.index)];
+        if(input.checked)selected.add(row);else selected.delete(row);
+        queue.disabled=!selected.size;
+        queue.textContent='Send '+(op==='remind'?'reminders':'invitations')+' ('+selected.size+')';
+      });
+      queue.onclick=()=>run(async()=>{
+        const chosen=[...selected];
+        if(!chosen.length||!confirm('Queue '+chosen.length+' '+(op==='remind'?'replacement reminders':'invitations')+' for '+chosen.reduce((n,r)=>n+r.units.length,0)+' units across all selected pages?'))return;
+        let sent=0,skipped=0;
+        const failed=[];
+        for(const {email,units} of chosen){
+          if(!box.isConnected)break;
+          box.querySelector('[role=status]').textContent='Checking '+(sent+skipped+1)+' of '+chosen.length;
+          const {data,error}=await client.rpc('bd_enrollment',{op,p:{email,units}}).catch(()=>({error:true}));
+          if(data?.queued&&!error)sent++;else{skipped++;failed.push(email)}
+        }
+        await refresh();
+        box.querySelector('details').open=true;
+        box.querySelector('[role=status]').textContent=sent+' queued. '+skipped+' need review. '+failed.join(', ');
+      });
+    }
+    box.querySelector('select').onchange=e=>{filter=e.target.value;selected.clear();offset=0;display()};
+    box.querySelector('input[type=search]').oninput=e=>{search=e.target.value;selected.clear();offset=0;display()};
+    display();
+  }
+  return review;
 }

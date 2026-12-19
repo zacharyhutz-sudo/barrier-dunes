@@ -26,7 +26,7 @@ export function startPortal(client){
   let fromDashboard=searchParams.has('properties') || Boolean(initialUnit);
   let data, page='Home', busy=false, generation=0, viewer;
   let panelSelection=null;
-  let installPrompt,previousPage;
+  let installPrompt,previousPage,joined=false;
   const locationRoot=esc(shell.dataset.home||'/');
   const brand=esc(shell.dataset.brand||'/gulf-breeze.svg');
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event});
@@ -80,6 +80,8 @@ export function startPortal(client){
     if(surveyLink)page='Surveys';
     if(fromDashboard && next.permissions.units)page='Properties';
     fromDashboard=false;
+    if(joined&&next.units.length)page='Account';
+    joined=false;
     data=next;render();
   }
   function entry(e){
@@ -132,6 +134,7 @@ export function startPortal(client){
         <div class="quick">
         ${data.ops?button('page','View service requests','Requests'):codes.length?button('request-unit','New service request',codes[0]):button('page',data.tech?'View assignments':'View events',data.tech?'Requests':'Calendar')}
         ${board?button('page','Invite someone','Invitations'):units.length?button('page','View my unit','My properties'):''}</div></div>
+        ${units.length?'<section id="setup-prompt" hidden></section>':''}
         ${data.ops?dashboard(data,esc,date):''}
         ${board&&voting?button('page',voting+' voting designation'+(voting===1?'':'s')+' to review','Unit review'):''}
         ${!data.ops&&tabs.includes('Requests')?`<section><h2>${data.tech?'My assignments':'My service requests'}</h2>${work.map(r=>`<button class="job-row" data-do="ticket" data-value="${esc(r.id)}"><small>${esc(r.unit||'Unit pending')} · ${esc(r.status)}</small>${esc(r.title)}</button>`).join('')||empty('No open requests.')}</section>`:''}
@@ -200,7 +203,14 @@ export function startPortal(client){
       initialUnit='';
     }
     const account=shell.querySelector('#account');
-    if(account)accountPanel(account,client,esc,shell.dataset.admin,page==='Directory');
+    if(account)accountPanel(account,client,esc,shell.dataset.admin,page==='Directory',()=>{page='Home';render();alert('Your owner account is set up.')});
+    const prompt=content.querySelector('#setup-prompt');
+    if(prompt)Promise.resolve(client.rpc('bd_enrollment_needed',{})).then(({data:needed})=>{
+      if(needed===true&&prompt.isConnected){
+        prompt.innerHTML='<article><h3>Finish setting up your account</h3><p>Review your units, contact details and email choices.</p>'+button('page','Review my account','Account')+'</article>';
+        prompt.hidden=false;
+      }
+    }).catch(()=>{});
     const archive=shell.querySelector('#archive-view');
     if(archive)archiveView(client,archive,esc);
     shell.querySelector('#find-unit')?.addEventListener('input',e=>{shell.querySelector('#rows').innerHTML=review(e.target.value)});
@@ -270,6 +280,6 @@ export function startPortal(client){
     if(['Home','Notifications','Announcements'].includes(page)&&!content.querySelector('form,[inert]'))run(load);
   });
   const token=new URLSearchParams(location.hash.slice(1)).get('invite');
-  if(token!==null)joinPortal(content,client,token,run,fail,load);
+  if(token!==null)joinPortal(content,client,token,run,fail,()=>{joined=true;return load()});
   else run(load);
 }

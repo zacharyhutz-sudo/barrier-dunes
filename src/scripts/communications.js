@@ -1,3 +1,4 @@
+import { notificationChoices } from './properties.js';
 const audiences = {
   board: 'Board members and admins',
   owners: 'All owners',
@@ -41,6 +42,9 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
         <p>Delivery · ${m.mode==='live'?'Live mode':m.mode==='simulator'?'AWS simulator only':'Off'}</p>
         <p>Send community updates to my sign-in email. Private details stay in the portal.</p>
         <button type="button" data-mail="subscribe">${m.subscribed?'Turn off email updates':'Turn on email updates'}</button>
+        <details><summary>Choose email topics</summary>
+        ${notificationChoices(m.categories)}
+        <button type="button" data-mail="categories">Save email topics</button></details>
         ${state.board&&m.mode==='off'?`<p>Try the portal email template using only your verified sign-in address.</p>
         <button type="button" data-mail="preview">Send test email</button>`:''}
         ${m.manage?`<details><summary>Delivery settings</summary>
@@ -57,12 +61,14 @@ export function communicationsPanel(root, client, state, esc, streets, inbox, re
         if(!target)return;
         const op=target.dataset.mail;
         if(op==='mode'&&!confirm('Switch to '+target.value+' mode and cancel all pending emails?'))return;
+        const categories=[...box.querySelectorAll('[name=category]:checked')].map(c=>c.value);
+        if(op==='categories'&&!categories.length)return showMessage('Choose at least one topic or turn off email updates.');
         box.inert=true;
         try{
-          const next=await request(op,{enabled:!m.subscribed,mode:target.value,scenario:target.value});
+          const next=await request(op,{enabled:op==='categories'?m.subscribed:!m.subscribed,categories,mode:target.value,scenario:target.value});
           paint(next);
-          showMessage(op==='preview'?'Test queued for your sign-in email. Check your inbox in a minute.':op==='test'?'Simulator test queued. Refresh in a minute to check status.':'Email settings saved.');
-        }catch{showMessage(op==='preview'?'Check recent activity and your verified address. Allow two minutes between tests.':'Unable to save. Refresh and try again.')}
+          showMessage(op==='categories'&&!next.subscribed?'Topics saved. Email updates remain off.':op==='preview'?'Test queued for your sign-in email. Check your inbox in a minute.':op==='test'?'Simulator test queued. Refresh in a minute to check status.':'Email settings saved.');
+        }catch{showMessage(op==='categories'&&!next.subscribed?'Topics saved. Email updates remain off.':op==='preview'?'Check recent activity and your verified address. Allow two minutes between tests.':'Unable to save. Refresh and try again.')}
         finally{box.inert=false}
       };
     }

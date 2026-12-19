@@ -276,7 +276,14 @@ export function ownerProperties(units, requests, esc) {
   return '<h1>My Unit File</h1>'+cards.join('');
 }
 
-export async function accountPanel(root,client,esc,admin,directoryOnly=false) {
+export function notificationChoices(selected){
+  const names={notice:'Announcements',request:'Service Requests',reply:'Discussion Forum replies',event:'Events and reminders',survey:'Surveys'};
+  return `<fieldset class="mail-choices"><legend>Email topics</legend>
+    ${Object.entries(names).map(([key,label])=>`<label class="check"><input type="checkbox" name="category" value="${key}" ${!selected||selected.includes(key)?'checked':''}>${label}</label>`).join('')}
+    <small>Choose at least one topic. You can turn off all updates without losing these choices.</small></fieldset>`;
+}
+
+export async function accountPanel(root,client,esc,admin,directoryOnly=false,onComplete) {
   root.textContent='Loading your profile…';
   try{
     const response=await client.rpc('bd_owner_profile');
@@ -284,19 +291,31 @@ export async function accountPanel(root,client,esc,admin,directoryOnly=false) {
     if(response.error)throw response.error;
     const {profile,directory}=response.data;
     const user=profile||{};
+    const units=response.data.units||[];
+    const setup=units.length&&JSON.stringify(units)!==JSON.stringify(user.confirmed_units);
+    const address=setup?(await client.auth.getSession()).data.session?.user.email:'';
+    if(!root.isConnected)return;
     let revision=user.revision||0;
-    root.innerHTML=`<h1>My account</h1>
+    root.innerHTML=`<h1>${setup?'Set up your owner account':'My account'}</h1>
       <a href="${esc(admin)}setup/">Login email and password</a>
       <form>
-        <label>Name<input name="name" required maxlength="160" value="${esc(user.name)}"></label>
-        <label>Contact email<input name="email" type="email" maxlength="320" value="${esc(user.email)}"></label>
+        ${setup?`<h2>1. Review your units</h2><p>${units.map(esc).join(' · ')}</p>
+        <label class="check"><input type="checkbox" required name="confirm">These are my units</label>
+        <p>Something missing or incorrect? Contact the board before confirming.</p>
+        <button data-do="page" data-value="Home" type="button">Finish later</button>
+        <h2>2. Contact information</h2><p>These details are private unless you share them below.</p>`:''}
+        <label>Name<input name="name" required maxlength="160" value="${esc(user.name==='Portal member'?'':user.name)}"></label>
+        <label>Contact email<input name="email" type="email" maxlength="320" value="${esc(user.email||address)}"></label>
         <label>Phone<input name="phone" type="tel" maxlength="60" value="${esc(user.phone)}"></label>
         <label>Mailing address<textarea name="mailing" maxlength="500">${esc(user.mailing)}</textarea></label>
+        ${setup?'<h2>3. Email and privacy</h2>':''}
         <label class="check"><input type="checkbox" name="updates" ${user.updates?'checked':''}>Receive community updates at my sign-in email</label>
+        ${notificationChoices(user.categories)}
+        <h3>Phone Book privacy</h3>
         <label class="check"><input type="checkbox" name="listed" ${user.listed?'checked':''}>Share my name and unit with other owners</label>
         <label class="check"><input type="checkbox" name="share_email" ${user.share_email?'checked':''}>Include my email when listed</label>
         <label class="check"><input type="checkbox" name="share_phone" ${user.share_phone?'checked':''}>Include my phone when listed</label>
-        <button class="primary">Save preferences</button>
+        <button class="primary">${setup?'Confirm and finish':'Save preferences'}</button>
         <span role="status"></span>
       </form>
       <h2>Phone Book</h2><div id="public-names"></div>`;
@@ -315,6 +334,9 @@ export async function accountPanel(root,client,esc,admin,directoryOnly=false) {
       event.preventDefault();
       event.stopPropagation();
       const changes=Object.fromEntries(new FormData(form));
+      changes.categories=new FormData(form).getAll('category');
+      if(!changes.categories.length){form.querySelector('[role=status]').textContent='Choose a topic or keep your previous selections and turn off updates.';return}
+      if(setup)changes.confirmed_units=units;
       changes.updates=form.elements.namedItem('updates').checked;
       changes.share_email=form.elements.share_email.checked;changes.share_phone=form.elements.share_phone.checked;
       changes.listed=form.elements.namedItem('listed').checked;
@@ -325,6 +347,7 @@ export async function accountPanel(root,client,esc,admin,directoryOnly=false) {
         const {data,error}=await client.rpc('bd_owner_profile',{changes});
         if(error)throw error;
         revision=data.profile.revision;
+        if(setup&&onComplete){onComplete();return}
         showNames(data.directory);
         status.textContent='Saved';
       }catch{

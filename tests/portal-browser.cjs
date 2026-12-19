@@ -14,7 +14,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await p.addStyleTag({path:'src/styles/portal.css'});
  const archive=fs.readFileSync('src/scripts/hoaArchive.js','utf8').replaceAll('export ','');
  const properties=fs.readFileSync('src/scripts/properties.js','utf8').replaceAll('export ','');
- const communications=fs.readFileSync('src/scripts/communications.js','utf8').replaceAll('export ','');
+ const communications=fs.readFileSync('src/scripts/communications.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const operations=fs.readFileSync('src/scripts/operations.js','utf8').replaceAll('export ','');
  const workflows=fs.readFileSync('src/scripts/workflows.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const community=fs.readFileSync('src/scripts/community.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
@@ -37,6 +37,12 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    window.savedFiles.push({bucket,key,name:file.name});return {error:null};
  }})},
  rpc:async(name,args)=>{
+ if(name==='bd_enrollment_needed')return {data:true};
+ if(name==='bd_enrollment'){
+   if(args.op==='review')return {data:{rows:['PS111','SC111'].map(unit=>({unit,status:'Ready',email:'demo@example.invalid'})),enabled:false,live:false,subscribers:0}};
+   if(args.op==='link'){window.bundle=args.p;return {data:{token:'a'.repeat(64)}}}
+   throw Error('Unexpected delivery');
+ }
  if(name==='bd_invites'){
    if(args.op==='list')return {data:[]};
    window.invitePayload=args.p;
@@ -94,7 +100,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    if(args.op==='subscribe')window.subscribed=args.p.enabled;
    if(args.op==='invite')window.mailed=args.p.token;
    if(args.op==='publish')name='bd_notice_save';
-   else return {data:{mode:document.querySelector('#mail-controls')?'off':'live',manage:board,subscribed:window.subscribed}};
+   else return {data:{mode:document.querySelector('#mail-controls')?'off':'live',invitations:true,manage:board,subscribed:window.subscribed}};
  }
  if(name==='bd_communications')return {data:updates};
  if(name==='bd_read_updates'){assertRead(args.items);updates.feed[0].unread=false;return {error:null}}
@@ -159,12 +165,18 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    await click('Create invite link');
    await p.locator('[readonly]').waitFor();
    assert.deepEqual(await p.evaluate(()=>window.invitePayload),{access:'admin',email:'owner@example.invalid'});
+   await p.getByText('Invitation email paused').waitFor();
+   await p.getByText('Review owner roster').click();
+   await p.locator('#enrollment select').selectOption('Ready');
+   assert.equal(await p.locator('[data-queue]').count(),0);
+   await fit();
    await p.getByText('Invite multiple owners').click();
    await click('Load unregistered owners');
    p.once('dialog',dialog=>dialog.accept());
    await click('Create owner links');
    await p.getByText(/1 of 1 links ready/).waitFor();await fit();
    assert.equal(await p.locator('#results input').count(),1);
+   assert.deepEqual(await p.evaluate(()=>window.bundle.units),['PS111','SC111']);
  }else {
    assert.equal(await p.getByText('Invite someone').count(),0);
    await click('Phone Book');await p.locator('#directory-search').fill('test');await fit();
@@ -269,6 +281,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    assert.deepEqual(await p.evaluate(()=>window.calls.slice(-3)),['held','posted','archived']);
  }
  await click('Notifications (1)');await fit();
+ await p.getByText('Choose email topics').click();
+ await p.locator('#mail-controls input[value=reply]').uncheck();
+ await click('Save email topics');
  await click('Turn on email updates');await click('Turn off email updates');
  assert.equal(await p.getByRole('button',{name:'Send test email'}).count(),board?1:0);
  if(board){
@@ -281,15 +296,32 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await click('Sign out');await p.locator('#login').waitFor();assert.equal(await p.getByText('Fixture').count(),0);
  await p.evaluate(()=>{
    history.replaceState(null,'','#invite='+'a'.repeat(64));
-   startPortal({auth:{onAuthStateChange(){},signInWithPassword:async()=>({}),getSession:async()=>({data:{session:null}})},
+   startPortal({auth:{onAuthStateChange(){},signInWithPassword:async()=>({}),getSession:async()=>({data:{session:{user:{id:'joined',email:'owner@example.invalid'}}}})},
      functions:{invoke:async()=>({data:{result:'created'}})},
-     rpc:async(name,args)=>{window.accepted=[name,args.token];return {}}});
+     rpc:async(name,args)=>{
+       if(name==='bd_accept_invite'){window.accepted=[name,args.token];return {}}
+       if(name==='bd_workspace')return {data:{board:false,entries:[],requests:[],units:['PS111','SC111']}};
+       if(name==='bd_owner_profile'){
+         if(args?.changes)window.joinedProfile=args.changes;
+         return {data:{units:['PS111','SC111'],profile:window.joinedProfile?{...window.joinedProfile,revision:1}:null,directory:[]}};
+       }
+       return {data:null};
+     }});
  });
  await p.fill('[name=email]','owner@example.invalid');
  await p.fill('[name=password]','sample-password');
  await fit();
  await click('Create account & join');
- await p.locator('#login').waitFor();
+ await p.getByRole('heading',{name:'Set up your owner account'}).waitFor();await fit();
+ assert.equal(await p.isChecked('[name=updates]'),false);
+ assert.equal(await p.isChecked('[name=listed]'),false);
+ await p.fill('[name=name]','Test owner');
+ await p.check('[name=confirm]');await p.check('[name=updates]');
+ await p.uncheck('[name=category][value=reply]');
+ await click('Confirm and finish');await p.locator('.hero').waitFor();
+ const profile=await p.evaluate(()=>window.joinedProfile);
+ assert.deepEqual(profile.confirmed_units,['PS111','SC111']);
+ assert.equal(profile.updates,true);assert.equal(profile.categories.includes('reply'),false);
  assert.deepEqual(await p.evaluate(()=>window.accepted),['bd_accept_invite','a'.repeat(64)]);
  assert.equal(new URL(p.url()).hash,'');
  assert.deepEqual(errors,[]);console.log(width,board?'board':'owner','passed');await p.close();

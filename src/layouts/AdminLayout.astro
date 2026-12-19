@@ -8,11 +8,13 @@ const { workspace = false, title = 'HOA Admin', portalApp = false } = Astro.prop
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content={portalApp?'width=device-width, initial-scale=1, viewport-fit=cover':'width=device-width'} />
     <SiteIcons />
     {portalApp && <>
       <link rel="manifest" href={assetUrl('portal/manifest.webmanifest')} />
-      <meta name="theme-color" content="#173f49" />
+      <meta name="theme-color" content="#f5f7f5" />
+      <meta name="apple-mobile-web-app-capable" content="yes" />
+      <meta name="apple-mobile-web-app-title" content="Barrier Dunes" />
     </>}
     <meta name="generator" content={Astro.generator} />
     <meta name="robots" content="noindex, nofollow" />

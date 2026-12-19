@@ -93,10 +93,10 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
     const table=rows=>`<dl class="audit-counts">${rows.map(([name,total])=>`<dt>${esc(name)}</dt><dd>${esc(total)}</dd>`).join('')}</dl>`;
     root.innerHTML=heading('Launch review')+`<article><h2>Portal inventory</h2>${table(counts)}</article>
       <article><h2>Legacy archive records</h2>${table(Object.entries(audit.archive).sort())}</article>
-      <article><h2>Before rollout</h2><ul>
+      <article><h2>Review checklist</h2><ul>
         <li>Reconcile source files and verify permissions before importing them.</li>
         <li>Resolve voting designations before electronic voting.</li>
-        <li>Approve homeowner activation and communications.</li>
+        <li>Review owner access and communication preferences.</li>
       </ul></article>`;
   }
 

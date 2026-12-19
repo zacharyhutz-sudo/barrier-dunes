@@ -11,7 +11,7 @@ export async function participationPanel(root,client,data,esc,formal,deepLink){
   const options=(pairs,value)=>pairs.map(([k,l])=>`<option value="${esc(k)}" ${k===value?'selected':''}>${esc(l)}</option>`).join('');
   const meetings=data.entries.filter(e=>e.kind==='event'&&e.audience==='owners'&&!e.archived&&Date.parse(e.starts_at)>Date.now());
   let state,active,busy=false;
-  const status=root.parentNode.parentNode.querySelector('#portal-message');
+  const status=root.closest('#hoa').querySelector('#portal-message');
   const say=text=>{if(root.isConnected&&status)status.textContent=text};
   const paint=html=>{root.innerHTML=html;root.scrollIntoView({block:'start'})};
   async function run(fn){

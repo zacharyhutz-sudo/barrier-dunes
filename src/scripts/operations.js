@@ -22,7 +22,7 @@ export function dashboard(data,esc,date){
     ${metric('Overdue',open.filter(overdue).length,'Requests','Overdue')}
     ${metric('Unassigned',open.filter(r=>!r.assigned_to&&!r.technician).length,'Requests','Unassigned')}
     ${metric('Unit needed',open.filter(r=>!r.unit).length,'Requests','Unit needed')}
-    ${s?metric('Pending invites',s.pending,'Invitations')+metric('Owner accounts',s.owners,'Invitations')+metric('Reports & exports','↗','Reports'):''}
+    ${s?metric('Pending invites',s.pending,'Invitations')+metric('Owner accounts',s.owners,'Invitations')+metric('Reports & exports','<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>','Reports'):''}
     </section><div class="columns"><section><h2>Open work</h2>${latest.map(r=>`<button class="job-row" data-do="ticket" data-value="${esc(r.id)}">
     <small>${esc(r.unit||'Unit needed')} · ${overdue(r)?'Overdue':esc(r.priority||'Normal')}</small>${esc(r.title)}</button>`).join('')||'<p>No open work.</p>'}</section>
     ${s?`<section><h2>Recent activity</h2><article>${(s.activity||[]).map(a=>`<div class="line"><span>${esc(a.action.replace(/[_-]/g,' '))}</span><small>${date(a.happened_at,true)}</small></div>`).join('')||'No recent activity.'}</article>

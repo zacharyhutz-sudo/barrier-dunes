@@ -121,7 +121,7 @@ export function propertyPanel(root,client,esc,admin,requests,onRefresh,initial='
       <div class="property-tools">
         <label>Find a property or person<input id="property-search" type="search" value="${esc(query)}" placeholder="Street, unit, name, phone or email"></label>
         <label>Show<select id="property-filter">${filters.map(f=>`<option ${f===filter?'selected':''}>${f}</option>`).join('')}</select></label>
-      </div><div class="line"><b id="property-count"></b><span>Invitations paused</span></div>
+      </div><div class="line"><b id="property-count"></b></div>
       <div id="property-list"></div>`;
     root.querySelector('#property-search').oninput=e=>{query=e.target.value;renderList()};
     root.querySelector('#property-filter').onchange=e=>{filter=e.target.value;renderList()};

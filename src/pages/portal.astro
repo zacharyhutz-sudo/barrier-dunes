@@ -1,10 +1,10 @@
 ---
 import AdminLayout from '../layouts/AdminLayout.astro';
-import { routes } from '../lib/routes.js';
+import { routes, assetUrl } from '../lib/routes.js';
 import '../styles/portal.css';
 ---
 <AdminLayout title="Community portal" portalApp>
-  <section id="hoa" data-admin={routes.admin} aria-label="Barrier Dunes community portal">
+  <section id="hoa" style={`--coast:url("${assetUrl('images/optimized/hero-960.webp')}")`} data-home={routes.home} data-brand={assetUrl('gulf-breeze.svg')} data-admin={routes.admin} aria-label="Barrier Dunes community portal">
     <div id="portal-content" aria-live="polite">Checking access…</div>
     <p id="portal-message" role="alert"></p>
     <noscript>Enable JavaScript to sign in.</noscript>

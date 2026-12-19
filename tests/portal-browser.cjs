@@ -20,8 +20,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const community=fs.readFileSync('src/scripts/community.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const invitations=fs.readFileSync('src/scripts/invitations.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const participation=fs.readFileSync('src/scripts/participation.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
+ const navigation=fs.readFileSync('src/scripts/navigation.js','utf8').replaceAll('export ','');
  const portal=fs.readFileSync('src/scripts/portal.js','utf8').replace(/^import .*;/gm,'').replace('export function','function');
- await p.addScriptTag({content:participation+'\n'+operations+'\n'+invitations+'\n'+properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
+ await p.addScriptTag({content:navigation+'\n'+participation+'\n'+operations+'\n'+invitations+'\n'+properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
  await p.evaluate(board=>{
  const state={board,summary:board?{owners:0,pending:0,bytes:0,listed:0,activity:[]}:null,units:board?[]:['PS111'],review:board?[{code:'PS111',owner_rows:1,manager_rows:0,voting_labels:1}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'PS111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
  const updates={notices:[],groups:{board:{contacts:2},'unit:PS111':{contacts:1,units:1}},feed:[{item_type:'request',item_id:'r',stamp:new Date().toISOString(),unread:true,title:'Drain',body:'Open'}]};
@@ -115,9 +116,18 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  return {data:'ok'};
  }});
  },board);
- const click=name=>p.getByRole('button',{name,exact:true}).click();
+ const click=async name=>{
+   const control=p.getByRole('button',{name,exact:true});
+   if(width<=900&&!(await control.count())&&await p.locator('#sections button').getByText(name,{exact:true}).count()){
+     await p.getByRole('button',{name:'More',exact:true}).click();
+   }
+   await control.click();
+ };
  const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.locator('.hero').waitFor();await fit();
+ if(width<=900)await click('More');
+ await click('Add to home screen');await p.locator('#install-guide[open]').waitFor();await click('Close');
+ await fit();
  if(board){
    await p.locator('.ops-metrics [data-value="Reports"]').first().click();
    await p.selectOption('#reports select','contacts');
@@ -153,9 +163,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    await click('Open discussion');await click('Mute notifications');await p.getByText('Resume notifications').waitFor();
    assert.equal(await p.getByText('Moderate discussion').count(),0);
  }
- await click('Service Requests');assert.equal(await p.locator('img').count(),0);
+ await click('Service Requests');assert.equal(await p.locator('#workspace img').count(),0);
  if(board){
- await click('Board tools');await click('Unit File');
+ await click('Unit File');
  await p.locator('#property-search').fill('sample');
  assert.equal(await p.locator('.property-row').count(),1);
  await click('Street map');

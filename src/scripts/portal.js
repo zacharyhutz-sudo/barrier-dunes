@@ -1,3 +1,4 @@
+import { navigation } from './navigation.js';
 import { participationPanel } from './participation.js';
 import { dashboard, reportPanel } from './operations.js';
 import { invitePanel, joinPortal } from './invitations.js';
@@ -25,12 +26,16 @@ export function startPortal(client){
   let fromDashboard=searchParams.has('properties') || Boolean(initialUnit);
   let data, page='Home', busy=false, generation=0, viewer;
   let panelSelection=null;
-  let boardToolsOpen=false;
+  let installPrompt,previousPage;
+  const locationRoot=esc(shell.dataset.home||'/');
+  const brand=esc(shell.dataset.brand||'/gulf-breeze.svg');
+  window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event});
+  window.addEventListener('appinstalled',()=>{installPrompt=null;alert('Portal installed.')});
   let noticeTimer;
   const alert=text=>{message.textContent=text};
   function clear(text=''){
     clearTimeout(noticeTimer);
-    generation++; data=null; viewer=null; page='Home'; panelSelection=null; boardToolsOpen=false;
+    generation++; data=null; viewer=null; page='Home'; panelSelection=null; previousPage=null;
     content.innerHTML='<div class="signin"><small>Barrier Dunes HOA</small><h1>Community portal</h1>'+
       (client ? '<form id="login"><label>Email<input type="email" autocomplete="username" name="email" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form><a href="'+esc(shell.dataset.admin)+'setup/">Set or reset password</a>' : empty('Sign-in is unavailable.'))+'</div>';
     alert(text);
@@ -42,9 +47,9 @@ export function startPortal(client){
     if(id!==generation)return;
     if(!session){clear();return}
     viewer=session.user.id;
-    const [response,communications]=await Promise.all([
-      client.rpc('bd_workspace'),client.rpc('bd_communications')
-    ]);
+    const workspace=client.rpc('bd_workspace');
+    const inbox=Promise.resolve(client.rpc('bd_communications')).catch(()=>({data:null}));
+    const response=await workspace;
     if(id!==generation)return;
     if(response.error){
       data=null;
@@ -53,7 +58,13 @@ export function startPortal(client){
     }
     const next=response.data;
     next.ops??=next.board;
+    const [communications,access,community]=await Promise.all([inbox,
+      next.board?client.rpc('bd_archive_enabled'):{data:false},
+      next.board||next.member||next.units.length?client.rpc('bd_community'):{data:null}]);
+    if(id!==generation)return;
     next.communications=communications.data;
+    next.archive=access.data===true;
+    next.community=community.data;
     clearTimeout(noticeTimer);
     const upcoming=(communications.data?.notices||[]).filter(n=>n.scheduled).map(n=>Date.parse(n.publish_at)).filter(Number.isFinite);
     if(upcoming.length){
@@ -64,14 +75,6 @@ export function startPortal(client){
           alert('A board post is due. Refresh to see the latest updates.');
         }else run(load);
       },Math.min(delay,2147483647));
-    }
-    if(next.board||next.member||next.units.length){
-      const [access,community]=await Promise.all([
-        next.board?client.rpc('bd_archive_enabled'):{data:false},client.rpc('bd_community')
-      ]);
-      if(id!==generation)return;
-      next.archive=access.data===true;
-      next.community=community.data;
     }
     if(surveyLink)page='Surveys';
     if(fromDashboard && next.archive)page='Properties';
@@ -105,7 +108,7 @@ export function startPortal(client){
     if(data.community?.president)tools.push('Proxy voting','Proxy register','Launch review');
     const unread=data.communications?.feed.filter(item=>item.unread).length||0;
     const latest=(data.communications?.feed||[]).filter(item=>item.item_type==='notice');
-    const notifications=button('page',unread?'Notifications ('+unread+')':'Notifications','Notifications');
+    const role=data.community?.president?'President':board?'Portal admin':data.ops?'Property manager':data.member?'Board member':data.tech?'Maintenance':units.length?'Owner portal':'Rental manager';
     if(units.length){
       tabs.splice(1,0,'My properties');
       tabs.push('Directory','Account');
@@ -115,14 +118,23 @@ export function startPortal(client){
     const open=requests.filter(r=>r.status!=='Resolved');
     let body='';
     if(page==='Home'){
-      body=`<div class="hero"><small>Barrier Dunes · Cape San Blas</small><h1>${board?'Board workspace':data.ops?'Property management':data.tech?'Assigned work':data.member?'Board member':'Welcome home'}</h1>
-        <p>${data.ops?'Portal updates enabled · Email paused':[...units,...(data.rentals||[])].map(esc).join(' · ')}</p>
-        ${tabs.includes('Requests')?button('page',open.length+' open request'+(open.length===1?'':'s'),'Requests'):''}
-        ${board?button('page','Invite someone','Invitations'):''}
-        ${board?button('page',(data.review||[]).filter(u=>u.voting_labels!==1).length+' voting designations to review','Unit review'):''}</div>
-      ${data.ops?dashboard(data,esc,date):''}
-      <div class="columns"><section><h2>Latest updates</h2>${[...latest.map(n=>({...n,kind:'notice',created_at:n.stamp})),...entries.filter(e=>e.kind==='notice'&&e.audience!=='draft'&&!data.communications?.notices.some(n=>n.id===e.id))].slice(0,3).map(n=>`<article><small>${date(n.created_at,true)} ET</small><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`).join('')||empty('No announcements yet.')}</section>
-      <section><h2>Upcoming events</h2>${entries.filter(e=>e.starts_at&&!e.archived&&Date.parse(e.starts_at)>=Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)).slice(0,3).map(entry).join('')||empty('No upcoming events.')}</section></div>`;
+      const codes=[...new Set([...units,...(data.rentals||[])])];
+      const voting=(data.review||[]).filter(u=>u.voting_labels!==1).length;
+      const events=entries.filter(e=>e.starts_at&&!e.archived&&e.audience!=='draft'&&Date.parse(e.starts_at)>=Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
+      const updates=[...latest.map(n=>({...n,kind:'notice',created_at:n.stamp})),...entries.filter(e=>e.kind==='notice'&&!e.archived&&e.audience!=='draft'&&!data.communications?.notices.some(n=>n.id===e.id))];
+      const work=open.slice(0,4);
+      body=`<div class="hero"><small>Barrier Dunes · Cape San Blas</small>
+        <h1>${board?'Board dashboard':data.ops?'Property management':data.tech?'Assigned work':data.member?'Board dashboard':units.length?'Welcome home':'Rental dashboard'}</h1>
+        <p>${codes.length?codes.map(esc).join(' · '):date(Date.now())}${tabs.includes('Requests')?' · '+open.length+' open request'+(open.length===1?'':'s'):''}</p>
+        <div class="quick">
+        ${data.ops?button('page','View service requests','Requests'):codes.length?button('request-unit','New service request',codes[0]):button('page',data.tech?'View assignments':'View events',data.tech?'Requests':'Calendar')}
+        ${board?button('page','Invite someone','Invitations'):units.length?button('page','View my unit','My properties'):''}</div></div>
+        ${data.ops?dashboard(data,esc,date):''}
+        ${board&&voting?button('page',voting+' voting designation'+(voting===1?'':'s')+' to review','Unit review'):''}
+        ${!data.ops&&tabs.includes('Requests')?`<section><h2>${data.tech?'My assignments':'My service requests'}</h2>${work.map(r=>`<button class="job-row" data-do="ticket" data-value="${esc(r.id)}"><small>${esc(r.unit||'Unit pending')} · ${esc(r.status)}</small>${esc(r.title)}</button>`).join('')||empty('No open requests.')}</section>`:''}
+        <div class="columns">
+        ${tabs.includes('Announcements')?`<section><h2>Latest updates</h2>${updates.slice(0,3).map(entry).join('')||empty('No announcements yet.')}</section>`:''}
+        ${tabs.includes('Calendar')?`<section><h2>Upcoming events</h2>${events.slice(0,3).map(entry).join('')||empty('No upcoming events.')}</section>`:''}</div>`;
     }else if(page==='Surveys'||page==='Proxy voting'){
       body='<section id="participation"></section>';
     }else if(page==='Reports'&&board){
@@ -153,10 +165,16 @@ export function startPortal(client){
       body=`<h1>${esc(page)}</h1>${list.map(entry).join('')||empty('Nothing here yet.')}`;
     }
     const labels={Home:'Dashboard',Calendar:'Events',Requests:'Service Requests',Discussions:'Discussion Forum',Directory:'Phone Book',Surveys:'Survey','Proxy voting':'Proxy Voting',Properties:'Unit File','My properties':'My Unit File'};
-    const navButton=t=>`<button data-do="page" data-value="${t}" aria-current="${t===page?'page':'false'}">${labels[t]||t}</button>`;
-    content.innerHTML=`<div class="line"><strong>${board||!units.length?'HOA portal':'Owner portal'}</strong><div>${notifications}${button('refresh','Refresh')}${button('logout','Sign out')}</div></div>
-    <nav aria-label="Portal">${tabs.map(navButton).join('')}${tools.length?`<button data-do="tools" aria-controls="board-tools" aria-expanded="${boardToolsOpen||tools.includes(page)}">Board tools</button>`:''}</nav>
-    ${tools.length?`<nav id="board-tools" aria-label="Board tools" ${boardToolsOpen||tools.includes(page)?'':'hidden'}>${tools.map(navButton).join('')}</nav>`:''}${body}`;
+    const railScroll=content.querySelector('.rail')?.scrollTop||0;
+    const changed=previousPage!==page;
+    previousPage=page;
+    content.innerHTML=navigation({tabs,tools,page,labels,unread,home:locationRoot,brand,role})+
+      `<div id="workspace" tabindex="-1" class="${changed?'enter':''}">${body}</div>`;
+    content.querySelector('.rail').scrollTop=railScroll;
+    if(changed){
+      window.scrollTo({top:0,behavior:'instant'});
+      requestAnimationFrame(()=>content.querySelector('#workspace')?.focus({preventScroll:true}));
+    }
     const participation=content.querySelector('#participation');
     if(participation){
       participationPanel(participation,client,data,esc,page==='Proxy voting',surveyLink);
@@ -187,8 +205,9 @@ export function startPortal(client){
   async function run(fn){
     if(busy)return;
     busy=true;alert('');content.inert=true;
+    const timer=setTimeout(()=>shell.setAttribute('aria-busy','true'),180);
     try{await fn()}catch(err){alert(err instanceof Error&&err.name==='PortalMessage'?err.message:'Unable to complete that action. Refresh and try again.')}
-    finally{busy=false;content.inert=false}
+    finally{clearTimeout(timer);shell.removeAttribute('aria-busy');busy=false;content.inert=false}
   }
   const fail=text=>{throw Object.assign(new Error(text),{name:'PortalMessage'})};
   shell.addEventListener('submit',event=>{
@@ -206,6 +225,14 @@ export function startPortal(client){
   shell.addEventListener('click',event=>{
     const b=event.target.closest('[data-do]');if(!b)return;
     const {do:action,value}=b.dataset;
+    if(action==='dismiss'){b.closest('dialog').close();return}
+    if(action==='more'){content.querySelector('#sections').showModal();return}
+    b.closest('dialog')?.close();
+    if(action==='install'){
+      if(installPrompt){installPrompt.prompt();installPrompt=null}
+      else content.querySelector('#install-guide').showModal();
+      return;
+    }
     run(async()=>{
       if(action==='logout'){clear();const {error}=await client.auth.signOut({scope:'local'});if(error)fail('Sign-out failed. Close this browser session.');return}
       if(action==='refresh')return load();
@@ -217,7 +244,7 @@ export function startPortal(client){
         shell.querySelector('#invitations')?.scrollIntoView({block:'start'});
         return;
       }
-      if(action==='request-unit' && data.units.includes(value)){
+      if(action==='request-unit' && [...data.units,...(data.rentals||[])].includes(value)){
         page='Requests';
         panelSelection={unit:value};
         render();
@@ -227,14 +254,7 @@ export function startPortal(client){
         page=action==='ticket'?'Requests':value;
         panelSelection=action==='ticket'?{id:value}:b.dataset.filter?{filter:b.dataset.filter}:null;
         render();
-        shell.querySelector('[aria-current="page"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
         return;
-      }
-      if(action==='tools'){
-        const menu=shell.querySelector('#board-tools');
-        boardToolsOpen=menu.hidden;
-        menu.hidden=!boardToolsOpen;
-        b.setAttribute('aria-expanded',String(boardToolsOpen));
       }
     });
   });

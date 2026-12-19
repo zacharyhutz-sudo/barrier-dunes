@@ -4,7 +4,7 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
   root.innerHTML = `<h1>Portal invitations</h1><div class="columns"><section>
     <form>
       <label>Email<input type="email" name="email" autocomplete="off" maxlength="254" required></label>
-      <label>Access<select name="access">${Object.entries(accessNames).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label>
+      <label>Access<select name="access">${Object.entries(accessNames).filter(([key])=>president||key!=='admin').map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label>
       <label id="unit-choice">Unit<input name="unit" list="unit-codes" placeholder="Search by unit code" autocomplete="off" required></label>
       <datalist id="unit-codes">${units.map(u=>`<option value="${esc(u.code)}"></option>`).join('')}</datalist>
       <p id="access-note"></p>
@@ -28,7 +28,7 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
     unit.disabled=!['owner','rental'].includes(access.value);
     root.querySelector('#unit-choice').hidden=unit.disabled;
     root.querySelector('#access-note').textContent={
-      admin:'Manage portal content, see all requests and invite other admins. Website and president tools stay separate.',
+      admin:'Manage portal content, see all requests and invite owners and staff. Website and president tools stay separate.',
       owner:'Must match an owner on the unit roster. Community updates, approved units and personal requests.',
       rental:'Must match a manager on the roster. Manager notices and personal requests for approved units.',
       tech:'Only assigned work orders, attachments and shared updates.',
@@ -45,14 +45,38 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
   describe();
   const search=root.querySelector('#access-search');
   search.oninput=()=>{for(const row of list.children)row.hidden=!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase())};
+  function roleEditor(i){
+    if(!i.editable)return '';
+    const choices=['member','manager','tech','admin'].filter(key=>key!==i.access);
+    return `<details class="workflow-details"><summary>${i.unit?'Add portal role':'Change role'}</summary>
+      <label>New role<select><option value="">Select a role</option>${choices.map(key=>`<option value="${key}">${accessNames[key]}</option>`).join('')}</select></label>
+      <p>Unit access stays separate. Remove a board or staff role to return to existing unit access.</p>
+      <button type="button" data-change="${esc(i.id)}" data-from="${esc(i.access)}">Save role</button></details>`;
+  }
   async function refresh(){
     const {data,error}=await client.rpc('bd_invites',{op:'list'});
     if(error){list.textContent='Unable to load access. Refresh to retry.';return}
     list.innerHTML=data.map(i=>`<article><small>${esc(accessNames[i.access]||'Owner')}${i.unit?' · '+esc(i.unit):''}</small>
       <p>${esc(i.email)}</p><div class="line">${i.active?'Active':'Expires '+esc(new Date(i.expires).toLocaleDateString())}
-      ${i.locked?'':`<button data-revoke="${esc(i.id)}">${i.active?'Remove access':'Cancel link'}</button>`}</div></article>`).join('')||'<p>No invitations yet.</p>';search.oninput();
+      ${i.locked?'':`<button data-revoke="${esc(i.id)}">${i.active?(i.unit?'Remove unit access':'Remove role'):'Cancel link'}</button>`}</div>${roleEditor(i)}</article>`).join('')||'<p>No invitations yet.</p>';search.oninput();
   }
   list.onclick=e=>{
+    const change=e.target.closest('[data-change]');
+    if(change){
+      const next=change.closest('details').querySelector('select');
+      if(!next.value){next.focus();return}
+      const email=change.closest('article').querySelector('p').textContent;
+      const {from,change:id}=change.dataset;
+      const action=['owner','rental'].includes(from)?'Add '+accessNames[next.value]:'Replace '+accessNames[from]+' with '+accessNames[next.value];
+      if(!confirm(action+' for '+email+'?'+(from==='tech'?' Open work orders will be unassigned.':'')+' This takes effect immediately.'))return;
+      const p={id,previous:from,access:next.value};
+      run(async()=>{
+        const {error}=await client.rpc('bd_invites',{op:'change_role',p});
+        reset(); await refresh();
+        if(error)fail('Role change failed. Check current access and the account email before retrying.');
+      });
+      return;
+    }
     const b=e.target.closest('[data-revoke]');
     if(!b||!confirm(b.textContent+' for '+b.closest('article').querySelector('p').textContent+'?'))return;
     run(async()=>{
@@ -66,7 +90,7 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
     const p=Object.fromEntries(new FormData(form));
     p.email=p.email.trim().toLowerCase();
     if(p.unit)p.unit=p.unit.trim().toUpperCase();
-    if(p.access==='admin'&&!confirm('Give '+p.email+' portal admin access, including permission to invite other admins?'))return;
+    if(p.access==='admin'&&!confirm('Give '+p.email+' portal admin access, including access to all requests?'))return;
     run(async()=>{
       reset();
       const {data,error}=await client.rpc('bd_invites',{op:'create',p});

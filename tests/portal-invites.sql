@@ -31,6 +31,16 @@ begin
  begin perform public.bd_accept_invite(link); raise exception 'replay'; exception when insufficient_privilege then null; end;
  begin perform public.bd_action('request',jsonb_build_object('unit',v,'title','Test','body','Test')); raise exception 'wrong unit'; exception when insufficient_privilege then null; end;
  perform set_config('request.jwt.claim.sub',a::text,true);
+ begin perform public.bd_invites('change_role',jsonb_build_object('id',grant_id,'previous','owner','access','admin')); raise exception 'admin promoted'; exception when insufficient_privilege then null;end;
+ begin perform public.bd_invites('create',jsonb_build_object('email','test@example.invalid','access','admin')); raise exception 'admin invited admin'; exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',boss::text,true);
+ begin perform public.bd_invites('change_role',jsonb_build_object('id',grant_id,'previous','owner','access','president')); raise exception 'president grant'; exception when insufficient_privilege then null;end;
+ payload:=public.bd_invites('change_role',jsonb_build_object('id',grant_id,'previous','owner','access','admin'));
+ if not bd_portal.staff(o) then raise exception 'promotion';end if;
+ payload:=public.bd_invites('change_role',jsonb_build_object('id',payload->>'id','previous','admin','access','member'));
+ if bd_portal.staff(o) or not exists(select from bd_portal.memberships where account=o and revoked_at is null) then raise exception 'demotion'; end if;
+ perform public.bd_invites('revoke',payload);
+ perform set_config('request.jwt.claim.sub',a::text,true);
  perform public.bd_invites('revoke',jsonb_build_object('id',grant_id));
  perform set_config('request.jwt.claim.sub',o::text,true);
  begin perform public.bd_workspace(); raise exception 'owner still active'; exception when insufficient_privilege then null; end;

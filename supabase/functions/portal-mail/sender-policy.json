@@ -10,7 +10,10 @@
     {
       "Effect": "Allow",
       "Action": "ses:SendEmail",
-      "Resource": "arn:aws:ses:us-east-2:*:identity/barrierdunes.org",
+      "Resource": [
+        "arn:aws:ses:us-east-2:*:identity/barrierdunes.org",
+        "arn:aws:ses:us-east-2:*:configuration-set/my-first-configuration-set"
+      ],
       "Condition": {"StringEquals": {"ses:FromAddress": "notifications@barrierdunes.org"}}
     }
   ]

@@ -43,7 +43,18 @@ Deno.serve(async req=>{
   const res=await aws.fetch(awsUrl+"/outbound-emails",{method:"POST",headers:{"Content-Type":"application/json"},body,
      signal:AbortSignal.timeout(7000)}).catch(()=>null);
   if(!res||res.status>=500){await finish("unknown","Check SES before repeating");break}
-  if(!res.ok){await finish("failed","SES HTTP "+res.status);break}
+  if(!res.ok){
+   const error=await res.json().catch(()=>({}));
+   const code=(res.headers.get("x-amzn-errortype")||error.__type||error.code||"").split(":")[0];
+   const detail=String(error.message||error.Message||"");
+   const config=detail.match(/configuration-set\/([a-zA-Z0-9_-]{1,64})/)?.[1];
+   const reason=config?"configuration set denied":/identity\/notifications/i.test(detail)?"sender identity denied":/identity\/barrierdunes/i.test(detail)?"domain identity denied":/explicit deny/i.test(detail)?"explicit deny":/no identity-based policy/i.test(detail)?"missing IAM allow":
+     /not authorized/i.test(detail)?"authorization denied":/signature/i.test(detail)?"signature rejected":"";
+   const label=/^[A-Za-z]{1,44}$/.test(code)?code:"";
+   if(config)await health("SES permission required for configuration set "+config);
+   await finish("failed",["SES HTTP",res.status,label,reason].filter(Boolean).join(" "));
+   break;
+  }
   await finish("accepted",undefined,(await res.json()).MessageId);
   await new Promise(resolve=>setTimeout(resolve,Math.max(200,1000/(info.SendQuota?.MaxSendRate||1))));
  }

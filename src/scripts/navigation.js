@@ -22,8 +22,8 @@ const marks={
 };
 const glyph=key=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${marks[key]||marks.File}"/></svg>`;
 export function navigation({tabs,tools,page,labels,unread,home,brand,role}){
-  const dock=['Home','Calendar','Requests','Announcements','Library'].filter(t=>tabs.includes(t)).slice(0,3);
-  const link=t=>`<button data-do="page" data-value="${t}" aria-current="${t===page?'page':'false'}">${glyph(t==='My properties'?'Properties':t)}<span>${labels[t]||t}</span></button>`;
+  const dock=['Home','Calendar','Discussions','Requests','Announcements','Library'].filter(t=>tabs.includes(t)||tools.includes(t)).slice(0,tabs.includes('Discussions')||tools.includes('Discussions')?4:3);
+  const link=(t,compact=false)=>`<button data-do="page" data-value="${t}" aria-current="${t===page?'page':'false'}">${glyph(t==='My properties'?'Properties':t)}<span>${(compact===true&&{Home:'Home',Calendar:'Events',Discussions:'Discuss',Requests:'Requests'}[t])||labels[t]||t}</span></button>`;
   const group=(label,items)=>items.length?`<section><small>${label}</small>${items.map(link).join('')}</section>`:'';
   const personal=['My properties','Account','Directory'];
   const groups=`${group('Community',tabs.filter(t=>!personal.includes(t)))}${group('Personal',tabs.filter(t=>personal.includes(t)))}${group('Board tools',tools)}`;
@@ -35,7 +35,7 @@ export function navigation({tabs,tools,page,labels,unread,home,brand,role}){
     <button data-do="refresh" aria-label="Refresh" title="Refresh">${glyph('Refresh')}</button>
     <button data-do="page" data-value="Notifications" aria-label="Notifications${unread?' ('+unread+')':''}" title="Notifications">${glyph('Notifications')}${unread?`<b>${unread>99?'99+':unread}</b>`:''}</button>
   </div></header>
-  <nav class="dock" aria-label="Quick access">${dock.map(link).join('')}<button data-do="more" aria-haspopup="dialog" aria-current="${dock.includes(page)?'false':'true'}">${glyph('More')}More</button></nav>
+  <nav class="dock" aria-label="Quick access">${dock.map(t=>link(t,true)).join('')}<button data-do="more" aria-haspopup="dialog" aria-current="${dock.includes(page)?'false':'true'}">${glyph('More')}More</button></nav>
   <dialog id="sections" aria-label="All sections"><div class="line"><strong>${role}</strong>${close}</div><nav aria-label="All portal pages">${groups}${actions}</nav></dialog>
   <dialog id="install-guide" aria-label="Add to home screen"><div class="line"><strong>Add to home screen</strong>${close}</div>
     <p>On iPhone or iPad, open the portal in Safari. Tap Share, then Add to Home Screen and Add.</p>

@@ -248,3 +248,31 @@ body:has(#hoa dialog[open]){overflow:hidden}
 #hoa #enrollment-rows strong{min-width:0;overflow-wrap:anywhere}
 #hoa #enrollment summary,#hoa #mail-controls summary{cursor:pointer;padding:10px 0;font-weight:600}
 #hoa #setup-prompt[hidden]{display:none}
+
+#hoa .discussion-feed{max-width:760px;margin:auto}
+#hoa .discussion-feed .feed-tabs,#hoa .post-actions,#hoa .votes,#hoa .byline,#hoa .flags{display:flex;align-items:center;gap:6px}
+#hoa .discussion-feed .feed-tabs{margin:12px 0;flex-wrap:wrap}
+#hoa .discussion-feed .feed-tabs button,#hoa .discussion-feed .post-actions button{gap:7px;margin:0;padding:9px 13px;background:transparent;color:#476269}
+#hoa .discussion-feed .feed-tabs button[aria-pressed=true],#hoa .discussion-feed .votes button[aria-pressed=true]{background:#d9efea;color:#11544d}
+#hoa .discussion-feed .post.pinned{border-color:#8bbdb2;background:linear-gradient(160deg,#eff9f6,white 58%)}
+#hoa .byline{gap:11px;font-size:15px}
+#hoa .avatar{display:grid;place-items:center;border-radius:50%;width:40px;height:40px;flex:none;background:#dcece9;color:#245351;font-size:14px;font-weight:700}
+#hoa .when{font-size:13px;color:var(--muted)}
+#hoa .flags span{border-radius:15px;background:#e5f1ee;color:#225950;padding:4px 10px;font-size:12px;font-weight:650}
+#hoa .post h3{margin:18px 0 6px;font-size:21px}
+#hoa .post-body{white-space:pre-wrap;line-height:1.6;font-size:16px;margin:6px 0 17px}
+#hoa #topic-list .post-body{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+#hoa .post-actions{border-top:1px solid var(--border);padding-top:8px;justify-content:space-between;flex-wrap:wrap}
+#hoa .votes button[data-vote="-1"] svg{transform:rotate(180deg)}
+#hoa .discussion-feed .votes button[data-vote="-1"][aria-pressed=true],#hoa .discussion-feed button.danger{background:#fcece6;color:#913820}
+#hoa .post-menu summary{cursor:pointer;color:var(--muted);font-size:13px;padding:10px 0 2px}
+#hoa .discussion-feed .comment{background:#f5f9f8;padding:16px}
+#hoa .discussion-feed .comment p{margin-bottom:2px}
+#hoa .discussion-feed textarea{resize:vertical}
+@media(max-width:420px){
+ #hoa .dock button{font-size:10px}
+ #hoa .discussion-feed .post-actions button,#hoa .discussion-feed .feed-tabs button{padding:8px;font-size:13px}
+ #hoa .discussion-feed h1{font-size:29px;margin:10px 0}
+}
+#hoa .discussion-feed article button.post-title{display:block;max-width:100%;font:inherit;letter-spacing:inherit;text-align:left;background:transparent;padding:0;min-height:0;margin:0;border-radius:2px;overflow-wrap:anywhere}
+#hoa .discussion-feed button.post-title:hover{text-decoration:underline;text-underline-offset:4px}

@@ -17,41 +17,69 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
   let topic=null,selectedProxy=null;
   const buttons=(label,action)=>`<button class="primary">${label}</button>${button('back','Cancel',action||'')}`;
 
-  function topicList() {
+  let search='',filter='Latest',limit=15;
+  const icon=path=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  const thumb=icon('M7 10H3v11h4z M7 10l5-7q3 0 2 4l-1 3h6q3 0 2 4l-2 7H7');
+  const chat=icon('M4 4h16v13H9l-5 4z M8 9h8m-8 4h5');
+  function byline(t){
+    const name=t.mine?'You':t.display_name||'Community member';
+    const when=t.created_at||t.updated_at;
+    const mins=Math.floor((Date.now()-Date.parse(when))/60000);
+    const ago=mins<1?'Just now':mins<60?mins+'m ago':mins<1440?Math.floor(mins/60)+'h ago':stamp(when);
+    return `<div class="byline"><span class="avatar" aria-hidden="true">${esc(name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span>
+      <div><strong>${esc(name)}</strong><div class="when"><time title="${esc(new Date(when).toLocaleString())}">${ago}</time>${t.audience?' · '+(t.audience==='owners'?'Owners':'Board only'):''}</div></div></div>`;
+  }
+  function reactions(t){
+    return [1,-1].map(v=>{
+      const label=v===1?'Like':'Dislike',count=v===1?t.likes:t.dislikes;
+      return `<button data-panel="vote" data-value="${esc(t.id)}" data-vote="${v}" aria-label="${label}, ${count||0}" aria-pressed="${t.vote===v}">${thumb} ${count||0}</button>`;
+    }).join('');
+  }
+  function card(t,detail=false){
+    return `<article class="post ${t.pinned_at?'pinned':''}">
+      <div class="line">${byline(t)}<div class="flags">${t.pinned_at?'<span>◆ Pinned</span>':''}${t.status!=='Open'?'<span>'+esc(t.status)+'</span>':''}</div></div>
+      <h3>${detail?esc(t.title):button('topic',t.title,t.id,'post-title')}</h3><p class="post-body">${esc(t.body)}</p>
+      <div class="post-actions"><div class="votes">${reactions(t)}</div>
+      ${detail?'':`<button data-panel="topic" data-value="${esc(t.id)}" aria-label="Open discussion">${chat} ${t.replies} ${t.replies===1?'comment':'comments'}</button>`}</div>
+      ${state.board||t.mine?`<details class="post-menu"><summary>${state.board?'Moderate discussion':'Post options'}</summary>
+        ${state.board?button('pin',t.pinned_at?'Unpin post':'Pin post',t.id):''}
+        ${state.board&&detail?` ${t.status!=='Open'?button('topic-status','Reopen','Open'):''}
+          ${t.status!=='Locked'?button('topic-status','Lock replies','Locked'):''}
+          ${t.status!=='Hidden'?button('topic-status','Hide discussion','Hidden'):''}`:''}
+        ${button('delete-topic','Delete post',t.id,'danger')}</details>`:''}
+    </article>`;
+  }
+  function topicList(){
     topic=null;
     remember('');
-    root.innerHTML=heading('Discussion Forum',button('new-topic','New discussion','','primary'))+
-      '<p class="quiet">Replies are visible to the discussion audience.</p><label>Find a discussion<input type="search" id="topic-search"></label><div id="topic-list"></div>';
-    const paint=()=>{
-      const term=root.querySelector('#topic-search').value.toLowerCase().trim();
-      root.querySelector('#topic-list').innerHTML=topics.filter(t=>(t.title+' '+t.body).toLowerCase().includes(term))
-        .map(t=>`<article><div class="line"><small>${t.audience==='owners'?'Owners':'Board'} · ${stamp(t.updated_at)} · ${t.replies} replies</small>
-        <span class="tag">${esc(t.status)}</span></div><h3>${esc(t.title)}</h3>${button('topic','Open discussion',t.id)}</article>`).join('')||
-        '<p class="quiet">No matching discussions.</p>';
-    };
-    root.querySelector('#topic-search').oninput=paint;
+    root.innerHTML=heading('Discussions',button('new-topic','New discussion','','primary'))+
+      `<input type="search" id="topic-search" placeholder="Search discussions" aria-label="Search discussions" value="${esc(search)}">
+      <div class="feed-tabs">${['Latest','Pinned','My posts'].map(s=>button('filter',s,s)).join('')}</div><div id="topic-list"></div>`;
+    root.querySelector('#topic-search').oninput=e=>{search=e.target.value;limit=15;paint()};
     paint();
   }
-
-  async function showTopic(id) {
+  function paint(){
+    const term=search.toLowerCase().trim();
+    const matches=topics.filter(t=>(filter==='Latest'||(filter==='Pinned'?t.pinned_at:t.mine))&&
+      [t.title,t.body,t.display_name].join(' ').toLowerCase().includes(term));
+    root.querySelectorAll('.feed-tabs button').forEach(b=>b.setAttribute('aria-pressed',String(filter===b.dataset.value)));
+    root.querySelector('#topic-list').innerHTML=(matches.slice(0,limit).map(t=>card(t)).join('')||
+      '<p class="quiet">'+(term?'No matching discussions.':filter==='Pinned'?'No pinned posts.':filter==='My posts'?'You haven’t posted yet.':'Start the first discussion with your neighbors.')+'</p>')+
+      (matches.length>limit?button('more-topics','Load more'):'');
+  }
+  async function showTopic(id){
     const item=topics.find(t=>t.id===id);
     if(!item){topicList();return}
     const replies=await rpc('bd_topic',{topic_id:id});
     if(!root.isConnected)return;
     topic=item;
     remember(id);
-    root.innerHTML=heading(esc(item.title),button('back','All discussions'))+
-      `<article><span class="tag">${esc(item.status)}</span><p>${esc(item.body)}</p>
-        ${button('notify',item.muted?'Resume notifications':'Mute notifications')}
-        ${state.board?`<details class="workflow-details"><summary>Moderate discussion</summary>
-          ${item.status!=='Open'?button('topic-status','Reopen','Open'):''}
-          ${item.status!=='Locked'?button('topic-status','Lock replies','Locked'):''}
-          ${item.status!=='Hidden'?button('topic-status','Hide discussion','Hidden'):''}
-        </details>`:''}</article>
-        <section><h2>Replies</h2>${replies.map(r=>`<article><small>${r.mine?'You':'Participant'} · ${stamp(r.created_at)}${r.hidden?' · Hidden':''}</small>
-          <p>${esc(r.body)}</p>${state.board?button(r.hidden?'restore-reply':'hide-reply',r.hidden?'Restore reply':'Hide reply',r.id):''}</article>`).join('')||'<p class="quiet">No replies yet.</p>'}
-          ${item.status==='Open'?`<form data-community="reply">${box('Reply','body',4000)}<button class="primary">Post reply</button></form>`:''}
-        </section>`;
+    root.innerHTML=`<div class="line">${button('back','All discussions')}${button('notify',item.muted?'Resume notifications':'Mute notifications')}</div>
+      ${card(item,true)}<h2>Comments (${replies.length})</h2>
+      ${replies.map(r=>`<article class="comment">${byline(r)}${r.hidden?'Hidden':''}
+      <p class="post-body">${esc(r.body)}</p>${state.board?button(r.hidden?'restore-reply':'hide-reply',r.hidden?'Restore reply':'Hide reply',r.id):''}</article>`).join('')}
+      ${item.status==='Open'?`<form data-community="reply">${box('Add a comment','body',4000)}<button class="primary">Post comment</button></form>`:'<p class="quiet">Comments are closed.</p>'}`;
+    root.scrollIntoView({block:'start'});
   }
 
   function surveys() {
@@ -115,6 +143,29 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
     run(async()=>{
       switch(action){
         case 'back':return list();
+        case 'filter':filter=value;limit=15;return paint();
+        case 'more-topics':limit+=15;return paint();
+        case 'vote':{
+          const t=topics.find(row=>row.id===value);
+          const old=t.vote||0, choice=Number(control.dataset.vote);
+          const vote=choice===old?0:choice;
+          await rpc('bd_community_work',{op:'vote',p:{id:value,vote}});
+          t.likes=(t.likes||0)+Number(vote===1)-Number(old===1);
+          t.dislikes=(t.dislikes||0)+Number(vote===-1)-Number(old===-1);
+          t.vote=vote;
+          control.closest('.votes').innerHTML=reactions(t);
+          return;
+        }
+        case 'pin':{
+          const pin=!topics.find(t=>t.id===value).pinned_at;
+          return submit('pin_topic',{id:value,pin},pin?'Post pinned.':'Post unpinned.');
+        }
+        case 'delete-topic':
+          if(!confirm('Permanently delete this post and all its comments?'))return;
+          await rpc('bd_community_work',{op:'delete_topic',p:{id:value}});
+          remember('');
+          await refresh();
+          return message('Post deleted.');
         case 'notify':return save('bd_topic_notifications',{topic_id:topic.id,enabled:!!topic.muted},topic.muted?'Notifications resumed.':'Discussion muted.');
         case 'topic':return showTopic(value);
         case 'new-topic':
@@ -157,7 +208,13 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
     const op=form.dataset.community;
     const p=Object.fromEntries(new FormData(form));
     run(()=>{
-      if(op==='reply')p.id=topic.id;
+      if(op==='topic'||op==='reply'){
+        if(!p.body.trim()||(op==='topic'&&!p.title.trim()))throw new Error('Please fill in all fields.');
+        if(op==='reply'){
+          p.id=topic.id;
+          return submit(op,p,'Comment posted.');
+        }
+      }
       if(op==='answer')p.id=form.dataset.id;
       if(op==='void_proxy')p.id=selectedProxy;
       if(op==='poll')p.choices=p.choices.split('\n').map(choice=>choice.trim()).filter(Boolean);
@@ -165,6 +222,7 @@ export function communityPanel(root,client,state,esc,page,refresh,message,select
     });
   });
 
-  if(page==='Discussions'&&selection?.id){topicList();run(()=>showTopic(selection.id))}
+  if(page==='Discussions')root.classList.add('discussion-feed');
+  if(page==='Discussions'&&selection?.id){run(()=>showTopic(selection.id))}
   else run(list);
 }

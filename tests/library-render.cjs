@@ -13,7 +13,7 @@ const panel=Function(source+';return workflowsPanel')();
   assert.match(results.innerHTML,/Board · 1/);
   search.oninput({target:{value:'minutes'}});
   assert.match(results.innerHTML,/Minutes.docx/);
-  assert.equal(results.innerHTML.includes('Share with owners'),board);
+  assert.equal(results.innerHTML.includes('Review access'),board);
   search.oninput({target:{value:'missing'}});
   assert.match(results.innerHTML,/No matching/);
   assert.deepEqual(errors,[]);

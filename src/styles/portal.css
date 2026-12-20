@@ -284,3 +284,19 @@ body:has(#hoa dialog[open]){overflow:hidden}
 #hoa .lib-folders button:hover{background:var(--foam)}
 #hoa article.lib-file{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:9px 0;padding:16px}
 #hoa .lib-file strong+div{font-size:13px;color:var(--muted);margin:4px 0}
+
+#hoa #official {scroll-margin-top:86px;min-width:0}
+#hoa #official :is(input,textarea,select,form,article,details){min-width:0;max-width:100%}
+#hoa #official .confirm{display:flex;align-items:flex-start;gap:12px;padding-block:10px;cursor:pointer}
+#hoa #official .confirm input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)}
+#hoa #official details{border-top:1px solid var(--border);margin-top:16px;padding:10px 0}
+#hoa #official summary{cursor:pointer;font-weight:650;padding:10px 0}
+#hoa #official .copy{white-space:pre-wrap}
+#hoa #official .warning{border-left:3px solid #ae591d;color:#793907;background:#fff5e6;padding:12px}
+#hoa #official :is(button,summary){overflow-wrap:anywhere;white-space:normal;max-width:100%}
+#hoa #official button{margin:3px 2px}
+#hoa #records-reminder:not(:empty){margin-top:12px}
+@media(max-width:700px){
+ #hoa #official .columns{grid-template-columns:minmax(0,1fr);gap:6px}
+ #hoa #official :is(input,textarea,select){font-size:16px}
+}

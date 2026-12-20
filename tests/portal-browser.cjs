@@ -7,7 +7,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  for(const width of [375,1280])for(const board of [true,false]){
  const p=await browser.newPage({viewport:{width,height:850}});
  const errors=[];
- p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(2500);
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});p.setDefaultTimeout(2500);
  await p.route('https://portal.example.invalid/',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Portal fixture</title>'}));
  await p.goto('https://portal.example.invalid/');
  await p.setContent('<meta name="viewport" content="width=device-width"><section id="hoa" data-admin="/admin/"><div id="portal-content"></div><p id="portal-message"></p></section>');
@@ -21,8 +21,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const invitations=fs.readFileSync('src/scripts/invitations.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const participation=fs.readFileSync('src/scripts/participation.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const navigation=fs.readFileSync('src/scripts/navigation.js','utf8').replaceAll('export ','');
+ const records=fs.readFileSync('src/scripts/records.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const portal=fs.readFileSync('src/scripts/portal.js','utf8').replace(/^import .*;/gm,'').replace('export function','function');
- await p.addScriptTag({content:navigation+'\n'+participation+'\n'+operations+'\n'+invitations+'\n'+properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
+ await p.addScriptTag({content:'{'+records+';window.recordsPanel=recordsPanel;}'+'\n'+navigation+'\n'+participation+'\n'+operations+'\n'+invitations+'\n'+properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
  await p.evaluate(board=>{
  const state={board,summary:board?{owners:0,pending:0,bytes:0,listed:0,activity:[]}:null,units:board?[]:['PS111'],review:board?[{code:'PS111',owner_rows:1,manager_rows:0,voting_labels:1}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'PS111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
  const updates={notices:[],groups:{board:{contacts:2},'unit:PS111':{contacts:1,units:1}},feed:[{item_type:'request',item_id:'r',stamp:new Date().toISOString(),unread:true,title:'Drain',body:'Open'}]};
@@ -37,6 +38,14 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    window.savedFiles.push({bucket,key,name:file.name,file});return {error:null};
  },download:async key=>({data:window.savedFiles.find(f=>f.key===key).file})})},
  rpc:async(name,args)=>{
+ if(name==='bd_records'){
+   if(args.op==='overview')return {data:{unmatched:0,urgent:0}};
+   if(args.op==='meetings')return {data:window.meetings||[]};
+   if(args.op==='meeting')window.meetings=[{...args.p,meeting:'2031-07-01T16:00Z',deadline:'2031-06-17T16:00Z',papers_due:'2031-06-24T16:00Z',version:1,id:'m'}];
+   if(args.op==='requests')return {data:[]};
+   if(args.op==='request')window.recordsRequest=args.p;
+   return {data:{}};
+ }
  if(name==='bd_library'){
    if(args.op==='inventory')return {data:[]};
    if(args.op==='list')return {data:[...window.library]};
@@ -144,6 +153,29 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  };
  const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.locator('.hero').waitFor();await fit();
+ await p.locator('.hero [data-value="Notices"]').click();await fit();
+ if(board){
+   await click('New notice');
+   await p.fill('#official [name=meeting]','2031-07-01T12:00');
+   await p.fill('#official [name=title]','Member meeting');
+   await p.fill('#official [name=agenda]','Budget');
+   await p.fill('#official [name=venue]','Clubhouse');
+   await p.getByText(/Notice 2031-06-17/).waitFor();await fit();
+   await click('Save draft');await p.getByText('Member meeting',{exact:true}).waitFor();
+   await click('Manage & document delivery');await fit();
+ }else assert.equal(await p.locator('#official form').count(),0);
+ await click('Dashboard');
+ await p.locator('.hero [data-value="Official records"]').click();await fit();
+ if(board){await click('Preservation & backups');await fit()}
+ await click('Records requests');
+ if(board)await click('Log external request');
+ else{
+   await click('Request records');
+   await p.fill('#official textarea','Minutes');
+   await click('Submit request');
+   assert.equal(await p.evaluate(()=>window.recordsRequest.unit),'PS111');
+ }
+ await fit();await click('Dashboard');
  if(width<=900)await click('More');
  await click('Add to home screen');await p.locator('#install-guide[open]').waitFor();await click('Close');
  await fit();

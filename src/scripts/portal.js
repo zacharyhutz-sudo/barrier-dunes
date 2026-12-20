@@ -1,3 +1,4 @@
+import { recordsPanel } from './records.js';
 import { navigation } from './navigation.js';
 import { participationPanel } from './participation.js';
 import { dashboard, reportPanel } from './operations.js';
@@ -21,6 +22,7 @@ export function startPortal(client){
   const shell=document.querySelector('#hoa'), content=shell.querySelector('#portal-content');
   const message=shell.querySelector('#portal-message');
   const searchParams=new URLSearchParams(location.search);
+  let openNotices=searchParams.has('notices');
   let surveyLink=searchParams.get('survey');
   let initialUnit=searchParams.get('property')||'';
   let fromDashboard=searchParams.has('properties') || Boolean(initialUnit);
@@ -77,6 +79,7 @@ export function startPortal(client){
         }else run(load);
       },Math.min(delay,2147483647));
     }
+    if(openNotices && (next.board||next.units.length)){page='Notices'; openNotices=false;}
     if(surveyLink)page='Surveys';
     if(fromDashboard && next.permissions.units)page='Properties';
     fromDashboard=false;
@@ -96,6 +99,7 @@ export function startPortal(client){
   function render(){
     const {board,entries,requests,units}=data;
     const tabs=['Home'];
+    if(board||units.length)tabs.push('Notices','Official records','Records requests');
     if(data.ops||units.length||data.member||data.rentals?.length)tabs.push('Announcements');
     if(data.ops||units.length||data.member)tabs.push('Calendar');
     if(board||units.length||data.member)tabs.push('Library');
@@ -132,8 +136,10 @@ export function startPortal(client){
         <h1>${board?'Board dashboard':data.ops?'Property management':data.tech?'Assigned work':data.member?'Board dashboard':units.length?'Welcome home':'Rental dashboard'}</h1>
         <p>${codes.length?codes.map(esc).join(' · '):date(Date.now())}${tabs.includes('Requests')?' · '+open.length+' open request'+(open.length===1?'':'s'):''}</p>
         <div class="quick">
+        ${tabs.includes('Notices')?button('page','Notices','Notices')+button('page','Official records','Official records'):''}
         ${data.ops?button('page','View service requests','Requests'):codes.length?button('request-unit','New service request',codes[0]):button('page',data.tech?'View assignments':'View events',data.tech?'Requests':'Calendar')}
         ${board?button('page','Invite someone','Invitations'):units.length?button('page','View my unit','My properties'):''}</div></div>
+        ${board?'<div id="records-reminder"></div>':''}
         ${units.length?'<section id="setup-prompt" hidden></section>':''}
         ${data.ops?dashboard(data,esc,date):''}
         ${board&&voting?button('page',voting+' voting designation'+(voting===1?'':'s')+' to review','Unit review'):''}
@@ -141,6 +147,8 @@ export function startPortal(client){
         <div class="columns">
         ${tabs.includes('Announcements')?`<section><h2>Latest updates</h2>${updates.slice(0,3).map(entry).join('')||empty('No announcements yet.')}</section>`:''}
         ${tabs.includes('Calendar')?`<section><h2>Upcoming events</h2>${events.slice(0,3).map(entry).join('')||empty('No upcoming events.')}</section>`:''}</div>`;
+    }else if(['Notices','Official records','Records requests'].includes(page)){
+      body='<section id="official"></section>';
     }else if(page==='Surveys'||page==='Proxy voting'){
       body='<section id="participation"></section>';
     }else if(page==='Reports'&&board){
@@ -181,6 +189,12 @@ export function startPortal(client){
       window.scrollTo({top:0,behavior:'instant'});
       requestAnimationFrame(()=>content.querySelector('#workspace')?.focus({preventScroll:true}));
     }
+    const records=content.querySelector('#official');
+    if(records)recordsPanel(records,client,data,esc,page,alert,panelSelection?.filter);
+    const reminder=content.querySelector('#records-reminder');
+    if(reminder)Promise.resolve(client.rpc('bd_records',{op:'overview',p:{}})).then(({data:r})=>{
+      if(reminder.isConnected&&r?.pending)reminder.innerHTML=button('page',r.pending+' open records requests · '+r.urgent+' due soon or overdue','Records requests');
+    }).catch(()=>{});
     const participation=content.querySelector('#participation');
     if(participation){
       participationPanel(participation,client,data,esc,page==='Proxy voting',surveyLink);

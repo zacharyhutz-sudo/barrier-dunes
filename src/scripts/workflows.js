@@ -83,7 +83,7 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
     catch(err){root.innerHTML=heading('Library')+button('lib-refresh','Retry');throw err}
     if(!root.isConnected)return;
     root.innerHTML=heading('Library',state.board?button('lib-upload','Add files','','primary'):'')+
-      '<label>Search files and folders<input type="search" id="library-query" value="'+esc(term)+'"></label><div id="library-results"></div>';
+      '<button type="button" data-do="page" data-value="Official records">Official records</button> <button type="button" data-do="page" data-value="Records requests">Records requests</button><label>Search files and folders<input type="search" id="library-query" value="'+esc(term)+'"></label><div id="library-results"></div>';
     root.querySelector('#library-query').oninput=e=>{term=e.target.value;count=30;paintFiles()};
     paintFiles();
   }
@@ -107,29 +107,10 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
         <div><strong>${esc(f.filename)}</strong>
         <div>${query?esc(f.folder)+' · ':''}${Math.ceil(f.bytes/1024).toLocaleString()} KB${f.original_date?' · '+esc(f.original_date):''}</div>
         ${state.board?'<span class="tag">'+(f.published?'All owners':'Board only')+'</span>':''}</div>
-        <div>${button('lib-get','Download',f.id)}${state.board?button('lib-share',f.published?'Restrict':'Share with owners',f.id):''}</div></article>`).join('')+
+        <div>${button('lib-get','Download',f.id)}${state.board?`<button type="button" data-do="page" data-value="Official records" data-filter="${esc(f.id)}">Review access</button>`:''}</div></article>`).join('')+
       (rows.length>count?button('lib-more','Show more'):'')+
       (!groups.size&&!rows.length?'<p class="quiet">No matching documents.</p>':'')+
       (!folder&&!query&&entries.length?button('legacy','Earlier PDF records'):'');
-  }
-  async function getFile(f){
-    let blob;
-    if(f.pilot){
-      const chunks=[];
-      for(let offset=0;offset<f.bytes;offset+=393216){
-        const b64=await libraryCall('chunk',{id:f.id,offset});
-        chunks.push(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));
-      }
-      blob=new Blob(chunks);
-    }else{
-      const result=await client.storage.from('bd-library').download(f.digest);
-      if(result.error)throw new Error('Download unavailable. Refresh and try again.');
-      blob=result.data;
-    }
-    if(blob.size!==f.bytes||await checksum(blob)!==f.digest)throw new Error('File verification failed.');
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);a.download=f.filename;a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   }
   function addFiles(){
     root.innerHTML=heading('Add files',button('lib-refresh','Cancel'))+
@@ -351,13 +332,7 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
       if(action==='legacy')return resources();
       if(action==='lib-folder'){folder=value;term='';count=30;root.querySelector('#library-query').value='';return paintFiles()}
       if(action==='lib-more'){count+=30;return paintFiles()}
-      if(action==='lib-get')return getFile(files.find(f=>f.id===value));
-      if(action==='lib-share'&&state.board){
-        const f=files.find(f=>f.id===value);
-        if(!confirm((f.published?'Restrict to the board':'Share with ALL owners')+' — '+f.filename+'?'))return;
-        f.published=await libraryCall('publish',{id:value,previous:f.published,published:!f.published});
-        return paintFiles();
-      }
+      if(action==='lib-get')return verifiedDownload(client,files.find(f=>f.id===value));
       if(action==='back')return requestsPage?requests():resources();
       if(action==='resource-new')return resourceForm({});
       if(action==='resource-edit')return resourceForm(entries.find(e=>e.id===value));
@@ -422,3 +397,23 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
   else if(selection?.id){requests();run(()=>openRequest(selection.id))}
   else requests();
 }
+
+export async function verifiedDownload(client,f){
+    let blob;
+    if(f.pilot){
+      const chunks=[];
+      for(let offset=0;offset<f.bytes;offset+=393216){
+        const b64=(await client.rpc('bd_library',{op:'chunk',p:{id:f.id,offset}})).data;
+        chunks.push(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));
+      }
+      blob=new Blob(chunks);
+    }else{
+      const result=await client.storage.from('bd-library').download(f.digest);
+      if(result.error)throw new Error('Download unavailable. Refresh and try again.');
+      blob=result.data;
+    }
+    if(blob.size!==f.bytes||Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('')!==f.digest)throw new Error('File verification failed.');
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=f.filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }

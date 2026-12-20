@@ -276,3 +276,11 @@ body:has(#hoa dialog[open]){overflow:hidden}
 }
 #hoa .discussion-feed article button.post-title{display:block;max-width:100%;font:inherit;letter-spacing:inherit;text-align:left;background:transparent;padding:0;min-height:0;margin:0;border-radius:2px;overflow-wrap:anywhere}
 #hoa .discussion-feed button.post-title:hover{text-decoration:underline;text-underline-offset:4px}
+#hoa .lib-path{margin:16px 0 8px}
+#hoa .lib-path button{padding:6px 9px;background:transparent;text-decoration:underline;text-underline-offset:4px}
+#hoa .lib-folders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:10px}
+#hoa .lib-folders button{background:#fff;border:1px solid var(--border);border-radius:15px;text-align:left;padding:18px;margin:0;gap:14px}
+#hoa .lib-folders button:before{content:'';flex:none;width:26px;height:20px;background:#459185;clip-path:polygon(0 0,42% 0,56% 17%,100% 17%,100% 100%,0 100%);border-radius:3px}
+#hoa .lib-folders button:hover{background:var(--foam)}
+#hoa article.lib-file{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:9px 0;padding:16px}
+#hoa .lib-file strong+div{font-size:13px;color:var(--muted);margin:4px 0}

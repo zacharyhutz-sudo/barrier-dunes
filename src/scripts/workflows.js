@@ -72,6 +72,135 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
   const nextRequest=(id,notice)=>{remember(id);return refresh().then(()=>message(notice))};
   const writeRequest=(op,p)=>rpc('bd_request_work',{op,p});
 
+  const libraryCall=(op,p={})=>rpc('bd_library',{op,p});
+  const checksum=async blob=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+  const supported=/\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|heic|rtf|numbers|mov|mp4|txt|csv|webp)$/i;
+  let files=[],folder='',term='',count=30;
+  async function library(){
+    root.oninput=null;
+    root.innerHTML=heading('Library')+'<p role="status">Loading files…</p>';
+    try{files=await libraryCall('list')||[]}
+    catch(err){root.innerHTML=heading('Library')+button('lib-refresh','Retry');throw err}
+    if(!root.isConnected)return;
+    root.innerHTML=heading('Library',state.board?button('lib-upload','Add files','','primary'):'')+
+      '<label>Search files and folders<input type="search" id="library-query" value="'+esc(term)+'"></label><div id="library-results"></div>';
+    root.querySelector('#library-query').oninput=e=>{term=e.target.value;count=30;paintFiles()};
+    paintFiles();
+  }
+  function paintFiles(){
+    const query=term.trim().toLowerCase();
+    const groups=new Map(),rows=[];
+    for(const f of files){
+      if(query){
+        if((f.folder+'/'+f.filename).toLowerCase().includes(query))rows.push(f);
+      }else if(f.folder===folder)rows.push(f);
+      else if(!folder||f.folder.startsWith(folder+'/')){
+        const next=f.folder.slice(folder?folder.length+1:0).split('/')[0];
+        groups.set(next,(groups.get(next)||0)+1);
+      }
+    }
+    const crumbs=folder?folder.split('/'):[];
+    root.querySelector('#library-results').innerHTML=
+      '<div class="lib-path">'+button('lib-folder','All files')+(query?' Search results':crumbs.map((part,i)=>' / '+button('lib-folder',part,crumbs.slice(0,i+1).join('/'))).join(''))+'</div>'+
+      '<div class="lib-folders">'+Array.from(groups,([name,n])=>button('lib-folder',name+' · '+n,folder?folder+'/'+name:name)).join('')+'</div>'+
+      rows.slice(0,count).map((f,i)=>`<article class="lib-file">
+        <div><strong>${esc(f.filename)}</strong>
+        <div>${query?esc(f.folder)+' · ':''}${Math.ceil(f.bytes/1024).toLocaleString()} KB${f.original_date?' · '+esc(f.original_date):''}</div>
+        ${state.board?'<span class="tag">'+(f.published?'All owners':'Board only')+'</span>':''}</div>
+        <div>${button('lib-get','Download',f.id)}${state.board?button('lib-share',f.published?'Restrict':'Share with owners',f.id):''}</div></article>`).join('')+
+      (rows.length>count?button('lib-more','Show more'):'')+
+      (!groups.size&&!rows.length?'<p class="quiet">No matching documents.</p>':'')+
+      (!folder&&!query&&entries.length?button('legacy','Earlier PDF records'):'');
+  }
+  async function getFile(f){
+    let blob;
+    if(f.pilot){
+      const chunks=[];
+      for(let offset=0;offset<f.bytes;offset+=393216){
+        const b64=await libraryCall('chunk',{id:f.id,offset});
+        chunks.push(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));
+      }
+      blob=new Blob(chunks);
+    }else{
+      const result=await client.storage.from('bd-library').download(f.digest);
+      if(result.error)throw new Error('Download unavailable. Refresh and try again.');
+      blob=result.data;
+    }
+    if(blob.size!==f.bytes||await checksum(blob)!==f.digest)throw new Error('File verification failed.');
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=f.filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }
+  function addFiles(){
+    root.innerHTML=heading('Add files',button('lib-refresh','Cancel'))+
+      `<form data-workflow="library"><label>Destination folder<input name="folder" maxlength="500" value="${esc(folder||'General')}" required></label>
+      <label>Files · up to 50 MB each<input type="file" multiple name="uploads"></label>
+      <label>Or choose an exported folder<input type="file" webkitdirectory multiple name="tree"></label>
+      <label><input type="checkbox" name="migration" style="display:inline;width:auto"> Match Condo Control File Library inventory</label>
+      <p>Files start as board only. Subfolders are preserved. You can rerun the same import to retry failed files.</p>
+      <button class="primary">Upload files</button><p role="status"></p><div id="lib-report"></div></form>`;
+  }
+  async function importFiles(form){
+    const inputs=form.elements;
+    const dest=inputs.folder.value.trim().split('/').map(x=>x.trim()).filter(Boolean).join('/');
+    const queue=[...inputs.uploads.files,...inputs.tree.files];
+    if(!dest||!queue.length)throw new Error('Choose a destination and at least one file.');
+    const status=form.querySelector('[role=status]'),report=form.querySelector('#lib-report');
+    let done=0,skipped=0;
+    const failures=[],results=[];
+    const inventory=inputs.migration.checked?await libraryCall('inventory'):[];
+    const counts=new Map();
+    for(const file of queue){
+      const name=file.name.toLowerCase();
+      counts.set(name,(counts.get(name)||0)+1);
+    }
+    const known=new Set(files.map(f=>JSON.stringify([f.folder,f.filename,f.digest])));
+    const stored=new Set(files.filter(f=>!f.pilot).map(f=>f.digest));
+    for(const file of queue){
+      if(!root.isConnected)return;
+      status.textContent='Checking '+(done+1)+' of '+queue.length;
+      const path=file.webkitRelativePath||file.name;
+      const row={path,status:'failed'};
+      results.push(row);
+      try{
+        if(!supported.test(file.name)||!file.size||file.size>52428800)throw new Error('Unsupported type, empty or over 50 MB');
+        const folder=[dest,...path.split('/').slice(0,-1)].join('/');
+        const digest=await checksum(file),key=JSON.stringify([folder,file.name,digest]);
+        row.digest=digest;
+        const name=file.name.toLowerCase();
+        const matches=inventory.filter(i=>i.name?.toLowerCase()===name);
+        const hit=counts.get(name)===1&&matches.length===1&&matches.find(i=>!Number(i.mb)||[1000000,1048576].some(scale=>Math.abs(file.size/scale-Number(i.mb))<=.011));
+        if(hit)row.inventory_id=hit.id;
+        if(known.has(key)||hit?.digest===digest){row.status='Already present';skipped++;continue}
+        if(hit?.digest)throw new Error('Inventory record has different content');
+        if(inputs.migration.checked&&!hit&&files.some(f=>f.digest===digest))throw new Error('Existing content, verify inventory match');
+        const bucket=client.storage.from('bd-library');
+        if(!stored.has(digest)){
+          const {error}=await bucket.upload(digest,file.slice(0,file.size,'application/octet-stream'),{contentType:'application/octet-stream',upsert:false});
+          if(error&&!/duplicate|already exists/i.test(error.message))throw new Error('Upload failed');
+          const {data}=await bucket.download(digest);
+          if(!data||await checksum(data)!==digest)throw new Error('Verification failed');
+          stored.add(digest);
+        }
+        await libraryCall('register',{folder,inventory_id:hit?.id,filename:file.name,bytes:file.size,digest,date:new Date(file.lastModified).toISOString().slice(0,10)});
+        row.status=inputs.migration.checked&&!hit?'Staged for review':'Added';
+        known.add(key);
+      }catch(err){row.detail=err.message;failures.push(path+' — '+err.message)}
+      finally{done++}
+    }
+    status.textContent=(done-skipped-failures.length)+' added · '+skipped+' skipped · '+failures.length+' failed';
+    report.innerHTML=button('lib-refresh','Return to Library')+failures.map(s=>'<p>'+esc(s)+'</p>').join('');
+    const exportReport=document.createElement('button');
+    exportReport.type='button';exportReport.textContent='Download report';
+    exportReport.onclick=()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(results,null,2)],{type:'application/json'}));
+      a.download='library-import.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    };
+    report.append(exportReport);
+    inputs.uploads.value='';inputs.tree.value='';
+  }
+
   function resources() {
     active=null;
     pendingFile=null;
@@ -217,6 +346,18 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
     if(!control)return;
     const {panel:action,value}=control.dataset;
     run(async()=>{
+      if(action==='lib-refresh')return library();
+      if(action==='lib-upload'&&state.board)return addFiles();
+      if(action==='legacy')return resources();
+      if(action==='lib-folder'){folder=value;term='';count=30;root.querySelector('#library-query').value='';return paintFiles()}
+      if(action==='lib-more'){count+=30;return paintFiles()}
+      if(action==='lib-get')return getFile(files.find(f=>f.id===value));
+      if(action==='lib-share'&&state.board){
+        const f=files.find(f=>f.id===value);
+        if(!confirm((f.published?'Restrict to the board':'Share with ALL owners')+' — '+f.filename+'?'))return;
+        f.published=await libraryCall('publish',{id:value,previous:f.published,published:!f.published});
+        return paintFiles();
+      }
       if(action==='back')return requestsPage?requests():resources();
       if(action==='resource-new')return resourceForm({});
       if(action==='resource-edit')return resourceForm(entries.find(e=>e.id===value));
@@ -236,6 +377,7 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
     const operation=event.target.dataset.workflow;
     const p=Object.fromEntries(new FormData(event.target));
     run(async()=>{
+      if(operation==='library'&&state.board)return importFiles(event.target);
       if(operation==='resource'){
         if(!p.title.trim())throw new Error('Enter a title.');
         if(p.file){
@@ -274,7 +416,8 @@ export function workflowsPanel(root,client,state,esc,page,refresh,message,select
     });
   });
 
-  if(!requestsPage)resources();
+  if(documents)run(library);
+  else if(!requestsPage)resources();
   else if(selection?.unit)createRequest(selection.unit);
   else if(selection?.id){requests();run(()=>openRequest(selection.id))}
   else requests();

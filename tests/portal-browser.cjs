@@ -30,13 +30,18 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const discussion={president:board,topics:[],polls:[],proxies:[]};
  const details={updates:[],files:[]};
  window.calls=[];
- window.savedFiles=[];
+ window.savedFiles=[];window.library=[];
  
  startPortal({auth:{getSession:async()=>({data:{session:{user:{id:'user'}}}}),signOut:async()=>({}),onAuthStateChange:()=>{}},
  storage:{from:bucket=>({upload:async(key,file)=>{
-   window.savedFiles.push({bucket,key,name:file.name});return {error:null};
- }})},
+   window.savedFiles.push({bucket,key,name:file.name,file});return {error:null};
+ },download:async key=>({data:window.savedFiles.find(f=>f.key===key).file})})},
  rpc:async(name,args)=>{
+ if(name==='bd_library'){
+   if(args.op==='inventory')return {data:[]};
+   if(args.op==='list')return {data:[...window.library]};
+   if(args.op==='register'){window.library.push({...args.p,id:'fixture'});return {data:'fixture'}}
+ }
  if(name==='bd_enrollment_needed')return {data:true};
  if(name==='bd_enrollment'){
    if(args.op==='review')return {data:{rows:['PS111','SC111'].map(unit=>({unit,status:'Ready',email:'demo@example.invalid'})),enabled:false,live:false,subscribers:0}};
@@ -218,11 +223,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await p.getByRole('heading',{name:'Fixture meeting'}).waitFor();await fit();
  const calendar=p.waitForEvent('download');await click('Add to calendar');
  assert(fs.readFileSync(await (await calendar).path(),'utf8').includes('BEGIN:VALARM'));
- await click('Library');await click('Upload PDF');
- await p.fill('[name=title]','Fixture minutes');await p.selectOption('[name=category]','Meeting minutes');
- await p.locator('[name=file]').setInputFiles({name:'minutes.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});
- await click('Save document');await p.getByRole('heading',{name:'Fixture minutes'}).waitFor();
- await p.selectOption('#document-category','Forms');await p.getByText('No matching documents.').waitFor();
+ await click('Library');await click('Add files');
+ await p.locator('[name=uploads]').setInputFiles({name:'minutes.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});
+ await click('Upload files');await click('Return to Library');
+ await click('General · 1');await p.getByText('minutes.pdf',{exact:true}).waitFor();
+ await p.fill('#library-query','absent');await p.getByText('No matching documents.').waitFor();
  await click('Discussion Forum');await click('New discussion');
  await p.fill('[name=title]','Fixture thread');await p.fill('[name=body]','Discussion details');await click('Start discussion');
  await click('Open discussion');await p.getByText('Moderate discussion').click();await click('Lock replies');

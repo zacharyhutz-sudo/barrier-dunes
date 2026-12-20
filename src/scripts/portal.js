@@ -113,7 +113,7 @@ export function startPortal(client){
     if(data.permissions.launch)tools.push('Launch review');
     const unread=data.communications?.feed.filter(item=>item.unread).length||0;
     const latest=(data.communications?.feed||[]).filter(item=>item.item_type==='notice');
-    const role=data.community?.president?'President':board?'Portal admin':data.ops?'Property manager':data.member?'Board member':data.tech?'Maintenance':units.length?'Owner portal':'Rental manager';
+    const role=data.community?.president?'President':data.member?'Board member':board?'Portal admin':data.ops?'Property manager':data.tech?'Maintenance':units.length?'Owner portal':'Rental manager';
     if(units.length){
       tabs.splice(1,0,'My properties');
       tabs.push('Directory','Account');

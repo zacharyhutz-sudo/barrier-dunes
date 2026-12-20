@@ -26,21 +26,21 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await p.goto('https://test.invalid/portal/');
  await p.evaluate(async role=>{
   const {startPortal}=await import('/src/scripts/portal.js');
-  const board=['president','admin'].includes(role),ops=board||role==='manager';
-  const state={board,ops,tech:role==='tech',member:role==='member',units:role==='owner'?['PS111']:[],rentals:role==='rental'?['PS115']:[],
+  const board=['president','admin','member'].includes(role),ops=board||role==='manager';
+  const state={board,ops,permissions:{units:board,reports:board,elections:board,archive:board,launch:board,roles:role==='president',appoint:role==='president'},tech:role==='tech',member:role==='member',units:role==='owner'?['PS111']:[],rentals:role==='rental'?['PS115']:[],
     review:ops?[{code:'PS111',voting_labels:0}]:null,
     summary:board?{owners:12,pending:4,activity:[{action:'request_manage',happened_at:new Date().toISOString()}],bytes:35000,listed:4}:null,
     entries:[{title:'Spring meeting',kind:'event',starts_at:'2030-05-10T14:00:00Z',body:'Meet at the clubhouse.',audience:'owners'}],
     requests:role==='member'?[]:[{id:'ticket',title:'Boardwalk handrail repair',unit:'PS111',priority:'Urgent',status:'Open'}]};
   const fixtures={bd_workspace:state,bd_communications:{notices:[],groups:{},feed:[{item_type:'notice',title:'Pool maintenance',body:'The south pool reopens on Friday.',stamp:new Date().toISOString(),unread:true}]},
-    bd_community:{president:role==='president',topics:[],polls:[]},bd_archive_enabled:role==='president',bd_request_detail:{files:[],updates:[]}};
+    bd_community:{president:role==='president',topics:[],polls:[]},bd_archive_enabled:board,bd_request_detail:{files:[],updates:[]}};
   startPortal({auth:{getSession:async()=>({data:{session:{user:{id:'demo'}}}}),onAuthStateChange(){}},rpc:async key=>({data:fixtures[key]})});
  },role);
  await p.locator('.hero').waitFor();
  const paths=await p.locator('.rail [data-value]').evaluateAll(els=>els.map(el=>el.dataset.value));
- for(const key of cases[role])assert(paths.includes(key),role+' missing '+key);
- if(!['president','admin'].includes(role))for(const key of ['Invitations','Reports','Archive','Properties'])assert(!paths.includes(key));
- if(role!=='president')assert(!paths.includes('Proxy register'));
+ for(const key of [...cases[role],...(['president','admin','member'].includes(role)?[...cases.president,'Launch review','Proxy register']:[])])assert(paths.includes(key),role+' missing '+key);
+ if(!['president','admin','member'].includes(role))for(const key of ['Invitations','Reports','Archive','Properties'])assert(!paths.includes(key));
+ if(!['president','admin','member'].includes(role))assert(!paths.includes('Proxy register'));
  if(role==='tech')assert.deepEqual(paths,['Home','Requests']);
  for(const width of [320,390,768,1024,1366]){
   await p.setViewportSize({width,height:850});

@@ -4,7 +4,7 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
   root.innerHTML = `<h1>Portal invitations</h1>${permissions.reports?'<section id="enrollment"></section>':''}<div class="columns"><section>
     <form>
       <label>Email<input type="email" name="email" autocomplete="off" maxlength="254" required></label>
-      <label>Access<select name="access">${Object.entries(accessNames).filter(([key])=>key==='admin'?permissions.appoint:permissions.roles||['owner','rental'].includes(key)).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label>
+      <label>Access<select name="access">${Object.entries(accessNames).filter(([key])=>president||['owner','rental'].includes(key)).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label>
       <label id="unit-choice">Unit<input name="unit" list="unit-codes" placeholder="Search by unit code" autocomplete="off" required></label>
       <datalist id="unit-codes">${units.map(u=>`<option value="${esc(u.code)}"></option>`).join('')}</datalist>
       <p id="access-note"></p>
@@ -29,11 +29,11 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
     unit.disabled=!['owner','rental'].includes(access.value);
     root.querySelector('#unit-choice').hidden=unit.disabled;
     root.querySelector('#access-note').textContent={
-      admin:'Manage portal content, requests and invitations. Additional access follows the Portal Admin group settings.',
+      admin:'Full portal administration, including elections, private records and email settings. Only presidents can assign or remove staff roles.',
       owner:'Must match an owner on the unit roster. Community updates, approved units and personal requests.',
       rental:'Must match a manager on the roster. Manager notices and personal requests for approved units.',
       tech:'Only assigned work orders, attachments and shared updates.',
-      member:'Board notices, calendar, library and discussions. No administration.',
+      member:'Full portal administration, including elections, private records and email settings. Only presidents can assign or remove staff roles.',
       manager:'Manage work orders, view unit counts and publish owner notices and events. No access to board discussions or account administration.'
     }[access.value];
   }
@@ -47,7 +47,7 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
   const search=root.querySelector('#access-search');
   search.oninput=()=>{for(const row of list.children)row.hidden=!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase())};
   function roleEditor(i){
-    if(!i.editable)return '';
+    if(!president||!i.editable)return '';
     const choices=['member','manager','tech','admin'].filter(key=>key!==i.access&&(key!=='admin'||permissions.appoint));
     return `<details class="workflow-details"><summary>${i.unit?'Add portal role':'Change role'}</summary>
       <label>New role<select><option value="">Select a role</option>${choices.map(key=>`<option value="${key}">${accessNames[key]}</option>`).join('')}</select></label>
@@ -62,7 +62,7 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
     if(error){list.textContent='Unable to load access. Refresh to retry.';return}
     list.innerHTML=data.map(i=>`<article><small>${esc(accessNames[i.access]||'Owner')}${i.unit?' · '+esc(i.unit):''}</small>
       <p>${esc(i.email)}</p><div class="line">${i.active?'Active':'Expires '+esc(new Date(i.expires).toLocaleDateString())}
-      ${i.locked?'':`<button data-revoke="${esc(i.id)}">${i.active?(i.unit?'Remove unit access':'Remove role'):'Cancel link'}</button>`}</div>${roleEditor(i)}</article>`).join('')||'<p>No invitations yet.</p>';search.oninput();
+      ${i.locked||(!president&&!i.unit)?'':`<button data-revoke="${esc(i.id)}">${i.active?(i.unit?'Remove unit access':'Remove role'):'Cancel link'}</button>`}</div>${roleEditor(i)}</article>`).join('')||'<p>No invitations yet.</p>';search.oninput();
   }
   list.onclick=e=>{
     const change=e.target.closest('[data-change]');
@@ -94,7 +94,7 @@ export function invitePanel(root, client, units, esc, run, fail, preset, preside
     const p=Object.fromEntries(new FormData(form));
     p.email=p.email.trim().toLowerCase();
     if(p.unit)p.unit=p.unit.trim().toUpperCase();
-    if(p.access==='admin'&&!confirm('Give '+p.email+' portal admin access, including access to all requests?'))return;
+    if(['admin','member'].includes(p.access)&&!confirm('Give '+p.email+' full operational access as '+accessNames[p.access]+', including private records and elections?'))return;
     run(async()=>{
       reset();
       const {data,error}=await client.rpc('bd_invites',{op:'create',p});
@@ -221,7 +221,7 @@ function permissionSettings(root,client,run,fail){
   };
   const panel=document.createElement('details');
   panel.className='workflow-details';
-  panel.innerHTML='<summary>Groups &amp; permissions</summary><p>Changes apply to everyone in the selected group. Only Presidents can change these settings or demote Portal Admins.</p><div>Loading…</div>';
+  panel.innerHTML='<summary>Groups &amp; permissions</summary><p>Board members and portal admins have full operational access. Only presidents can change roles and group permissions. These settings apply to property managers.</p><div>Loading…</div>';
   root.querySelector('h1').after(panel);
   const body=panel.querySelector('div');
   let groups;
@@ -231,7 +231,7 @@ function permissionSettings(root,client,run,fail){
       const {data,error}=await client.rpc('bd_group_rights',{});
       if(error||!data)throw new Error();
       groups=data;
-      body.innerHTML='<label>Staff group<select><option value="admin">Portal Admin</option><option value="manager">Property Manager</option><option value="member">Board Member</option></select></label><div></div><button type="button" class="primary">Save permissions</button><p role="status"></p>';
+      body.innerHTML='<label>Staff group<select><option value="manager">Property Manager</option></select></label><div></div><button type="button" class="primary">Save permissions</button><p role="status"></p>';
       const select=body.querySelector('select'),fields=body.querySelector('div'),status=body.querySelector('p');
       function render(){
         status.textContent='';
@@ -247,8 +247,7 @@ function permissionSettings(root,client,run,fail){
         const diff=Object.keys(changes).filter(k=>changes[k]!==group.rights[k]);
         if(!diff.length){status.textContent='No changes to save.';return}
         const summary=diff.map(k=>(changes[k]?'Allow: ':'Remove: ')+labels[k]).join('\n');
-        const note=diff.includes('appoint')&&!changes.appoint?'\nPending admin links issued by non-Presidents will be canceled.':'';
-        if(!confirm('Update all users in '+accessNames[key]+'?\n'+summary+note))return;
+        if(!confirm('Update all users in '+accessNames[key]+'?\n'+summary))return;
         run(async()=>{
           const result=await client.rpc('bd_group_rights',{selected_group:key,changes,expected:group.revision});
           if(result.error)fail('Permissions could not be saved. Refresh to check for other changes.');

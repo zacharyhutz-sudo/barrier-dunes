@@ -20,9 +20,50 @@ const facts = [
     <h1>Condo rentals</h1>
     <p>Book directly with each owner or rental manager.</p>
   </section>
-  <section class="wrap" aria-label="Vacation rentals">
+  <section class="wrap map-area" aria-labelledby="community-map">
+    <div class="map-heading">
+      <h2 id="community-map" tabindex="-1">Community map</h2>
+      <a class="text-action" href="#rentals">Skip to listings</a>
+    </div>
+    <p data-map-status role="status" hidden></p>
+    <noscript>
+      <p>Enable JavaScript to view the interactive map.</p>
+      <style>
+        .map-layout {
+          display: none;
+        }
+      </style>
+    </noscript>
+    <div class="map-layout">
+      <details class="map-key">
+        <summary>Rentals &amp; amenities</summary>
+        <div class="map-controls">
+          <h3>Rentals</h3>
+          {rentals.map((r, i) => (
+            <a class="map-jump" href={'#' + r.id} data-locate={r.slug}>
+              <span>{i + 1}</span>
+              {r.name}
+            </a>
+          ))}
+          <h3>Amenities</h3>
+          {amenities.map((a, i) => (
+            <button type="button" disabled data-amenity={i}>
+              {a.name}
+            </button>
+          ))}
+        </div>
+      </details>
+      <div class="map-shell">
+        <div id="condo-map" aria-label="Map of Barrier Dunes"></div>
+        <button type="button" class="map-reset" hidden>
+          Show all
+        </button>
+      </div>
+    </div>
+  </section>
+  <section class="wrap" id="rentals" tabindex="-1" aria-label="Vacation rentals">
     <div class="stay-tools">
-      <a href="#community-map" aria-label="Community map"><span>Community&nbsp;</span>Map</a>
+      <h2>Listings</h2>
       <div class="filters" hidden>
         <label>
           <span class="sr-only">Filter by feature</span>
@@ -50,7 +91,7 @@ const facts = [
       </button>
     </div>
     <div class="stay-list">
-      {rentals.map((r, i) => (
+      {rentals.map((r) => (
         <article id={r.id} class="stay" data-listing={r.slug} data-tags={r.tags.join('|')}>
           <div class="stay-image" data-image={r.image}>
             <a href={routes.condos + r.slug + '/'} aria-label={`Explore ${r.name}`}>
@@ -61,7 +102,7 @@ const facts = [
                 height="750"
                 srcset={`${assetUrl('images/optimized/' + r.image + '-480.webp')} 480w, ${assetUrl('images/optimized/' + r.image + '-1000.webp')} 1000w`}
                 sizes="(min-width:1280px) 595px, (min-width:760px) 47vw, 100vw"
-                loading={i < 2 ? 'eager' : 'lazy'}
+                loading="lazy"
               />
             </a>
             <SaveStay rental={r} />
@@ -153,47 +194,6 @@ const facts = [
         </table>
       </div>
     </dialog>
-  </section>
-  <section class="wrap map-area" aria-labelledby="community-map">
-    <h2 id="community-map" tabindex="-1">
-      Community map
-    </h2>
-    <p>On Beach Time and On Beach Time 2 share a pin on Sabal Circle.</p>
-    <p data-map-status role="status" hidden></p>
-    <noscript>
-      <p>Enable JavaScript to view the interactive map.</p>
-      <style>
-        .map-layout {
-          display: none;
-        }
-      </style>
-    </noscript>
-    <div class="map-layout">
-      <div class="map-controls">
-        <h3>Rentals</h3>
-        {rentals.map((r, i) => (
-          <a class="map-jump" href={'#' + r.id} data-locate={r.slug}>
-            <span>{i + 1}</span>
-            {r.name}
-          </a>
-        ))}
-        <h3>Amenities</h3>
-        {amenities.map((a, i) => (
-          <button type="button" disabled data-amenity={i}>
-            {a.name}
-          </button>
-        ))}
-      </div>
-      <div class="map-shell">
-        <div id="condo-map" aria-label="Map of Barrier Dunes"></div>
-        <button type="button" class="map-reset" hidden>
-          Show all
-        </button>
-      </div>
-    </div>
-    <a class="text-action" href="#main">
-      Back to rentals
-    </a>
   </section>
   <aside class="wrap list-invite">
     <span>Own a condo at Barrier Dunes?</span>

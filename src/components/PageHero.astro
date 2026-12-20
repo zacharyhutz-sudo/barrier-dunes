@@ -57,12 +57,13 @@ const { title, image, imageSet, imagePosition = 'center' } = Astro.props;
     aspect-ratio: 1.9;
     width: 100%;
     object-fit: cover;
-    border-radius: 5px;
+    border-radius: 14px;
   }
   @media (max-width: 759px) {
     .page-hero-inner {
       grid-template-columns: 1fr;
-      gap: 22px;
+      gap: 18px;
+      padding-top: 26px;
       padding-bottom: 26px;
     }
     .page-hero-description {
@@ -70,7 +71,7 @@ const { title, image, imageSet, imagePosition = 'center' } = Astro.props;
       font-size: 15px;
     }
     .page-hero-media img {
-      aspect-ratio: 2.45;
+      aspect-ratio: 2.1;
     }
   }
 </style>

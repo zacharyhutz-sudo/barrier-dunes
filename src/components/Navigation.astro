@@ -55,6 +55,9 @@ const resources = navLinks.filter((link) =>
       </a>
     </div>
     <div class="menu-toggle">
+      <a class="quick-stays" href={currentPath === normalizePath(routes.condos) ? '#rentals' : routes.condos}>
+        {currentPath === normalizePath(routes.condos) ? 'Listings' : 'Condos'}
+      </a>
       <button
         id="mobile-menu-button"
         type="button"
@@ -90,28 +93,31 @@ const resources = navLinks.filter((link) =>
     class="fixed m-0 h-full max-h-none max-w-none bg-white text-beach-slate"
   >
     <div class="mobile-menu-panel flex min-h-full flex-col p-5 sm:p-8">
-      <button
-        id="mobile-menu-close"
-        type="button"
-        class="mb-3 grid size-11 shrink-0 place-items-center self-end rounded-sm text-beach-slate"
-        aria-label="Close menu"
-        autofocus
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+      <div class="drawer-heading">
+        <span>Barrier Dunes</span>
+        <button
+          id="mobile-menu-close"
+          type="button"
+          class="grid size-11 shrink-0 place-items-center self-end rounded-sm text-beach-slate"
+          aria-label="Close menu"
+          autofocus
         >
-          <path d="m6 6 12 12M18 6 6 18" />
-        </svg>
-      </button>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
       <nav aria-label="Mobile navigation" class="flex flex-col">
         {[
           { text: 'Home', href: routes.home, current: currentPath === normalizePath(routes.home) },
@@ -241,7 +247,21 @@ const resources = navLinks.filter((link) =>
       display: none;
     }
     .menu-toggle {
-      display: block;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-right: -8px;
+    }
+    .quick-stays {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      padding-inline: 13px;
+      border-radius: 10px;
+      color: #20574e;
+      background: #e6efe9;
+      font-size: 14px;
+      font-weight: 600;
     }
   }
 
@@ -251,7 +271,32 @@ const resources = navLinks.filter((link) =>
     text-decoration-thickness: 2px;
     text-underline-offset: 0.4em;
   }
+  @media (max-width: 359px) {
+    .brand { gap: 5px; font-size: 19px; }
+    .quick-stays { padding-inline: 8px; }
+  }
+  .drawer-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    color: #245e56;
+    font: 24px 'Playfair Display', serif;
+  }
+  #mobile-menu-close { background: #edf3ed; border-radius: 50%; }
+  #mobile-menu { background: var(--paper); }
+  .mobile-menu-link:not([aria-current])::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border: solid #65837a;
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+  }
   .mobile-menu-link[aria-current='page'] {
+    border-radius: 10px;
+    text-decoration: none;
     background-color: #edf3ed;
   }
 

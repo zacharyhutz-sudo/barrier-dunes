@@ -110,6 +110,7 @@ const galleryImages = [
   .coastal-gallery figure {
     position: relative;
     aspect-ratio: 5 / 4;
+    border-radius: 12px;
   }
   .coastal-gallery img {
     position: absolute;
@@ -189,7 +190,7 @@ const galleryImages = [
     aspect-ratio: 1.32;
     object-fit: cover;
     object-position: 50% 64%;
-    border-radius: 4px;
+    border-radius: 14px;
   }
   .story h2 {
     font-size: clamp(30px, 3.2vw, 48px);
@@ -214,17 +215,23 @@ const galleryImages = [
       object-position: 55% center;
     }
     .hero-shade {
-      background: linear-gradient(to top, #112f33ba, #10353a72 42%, #10353a12 88%);
+      background: linear-gradient(to top, #0c2d32da, #10353a85 42%, #10353a12 88%);
     }
     .hero-copy {
-      padding-block: 60px;
+      padding-block: 44px;
     }
     .hero-copy h1 {
       font-size: clamp(40px, 12.3vw, 76px);
       margin: 12px 0 26px;
     }
     .hero-copy p {
-      font-size: 10px;
+      font-size: 11px;
+      letter-spacing: .18em;
+    }
+    .stories { padding-block: 54px; gap: 36px; }
+    .hero-copy a {
+      min-height: 48px;
+      padding: 12px 22px;
     }
     .story {
       grid-template-columns: 1fr;

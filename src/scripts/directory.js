@@ -1,8 +1,31 @@
-import { rentals, amenities, rentalGroups } from '../lib/rentals.js';
+import { rentals as inventory, amenities, rentalGroups } from '../lib/rentals.js';
 import { rentalEvent } from './stays.js';
 const q = (selector) => document.querySelector(selector);
 const all = (selector) => [...document.querySelectorAll(selector)];
-const cards = all('[data-listing]');
+// Fisher–Yates once per page load. Keep the shared catalog unchanged.
+const rentals = inventory.slice();
+for (let i = rentals.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1));
+  [rentals[i], rentals[j]] = [rentals[j], rentals[i]];
+}
+
+function matchOrder(nodes, key) {
+  const bySlug = new Map(nodes.map(node => [node.dataset[key], node]));
+  return rentals.map(({ slug }) => bySlug.get(slug));
+}
+const cards = matchOrder(all('[data-listing]'), 'listing');
+q('.stay-list').append(...cards);
+const jumps = matchOrder(all('[data-locate]'), 'locate');
+jumps.forEach((link, i) => link.querySelector('span').textContent = i + 1);
+q('.map-controls h3').after(...jumps);
+for (const row of all('.compare tr')) {
+  row.append(...matchOrder([...row.querySelectorAll('[data-col]')], 'col'));
+}
+
+const smallScreen = matchMedia('(max-width: 759px)');
+const key = q('.map-key');
+key.open = !smallScreen.matches;
+smallScreen.addEventListener('change', () => { key.open = !smallScreen.matches; });
 const saved = q('[data-saved-only]');
 const feature = q('[data-feature]');
 const compare = q('[data-compare]');
@@ -84,8 +107,7 @@ const mapElement = q('#condo-map');
 const resetMap = q('.map-reset');
 async function initialize() {
   const [L] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
-  const mobile = matchMedia('(max-width:759px)').matches;
-  const map = L.map(mapElement, { scrollWheelZoom: false, dragging: !mobile, maxZoom: 19, zoomSnap: 0.25 });
+  const map = L.map(mapElement, { scrollWheelZoom: false, dragging: !smallScreen.matches, maxZoom: 19, zoomSnap: 0.25 });
   const allPoints = [...amenities.map((a) => a.coords), ...rentals.map((r) => r.coordinates)];
   function fit() {
     map.closePopup();
@@ -100,6 +122,12 @@ async function initialize() {
     });
   }
   fit();
+  smallScreen.addEventListener('change', () => {
+    if (smallScreen.matches) map.dragging.disable();
+    else map.dragging.enable();
+    map.invalidateSize();
+    fit();
+  });
   const tiles = L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     {
@@ -179,7 +207,7 @@ async function initialize() {
     map.invalidateSize();
     map.setView(marker.getLatLng(), 19, { animate: false });
     marker.openPopup();
-    if (mobile) mapElement.scrollIntoView({ block: 'center' });
+    if (smallScreen.matches) mapElement.scrollIntoView({ block: 'center' });
     if (rentals.some((r) => r.slug === key)) rentalEvent(key, 'map');
   }
   all('[data-locate],[data-amenity]').forEach((el) => {

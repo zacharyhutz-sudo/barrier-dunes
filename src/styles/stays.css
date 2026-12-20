@@ -383,6 +383,16 @@
   height: 15px;
   box-shadow: 0 1px 4px #122e2455;
 }
+.map-credits .leaflet-control-attribution {
+  float: none;
+  z-index: auto;
+  margin-top: 6px;
+  padding: 0;
+  background: transparent;
+  color: #52675f;
+  font-size: 11px;
+  line-height: 1.45;
+}
 .map-shell {
   position: relative;
   isolation: isolate;

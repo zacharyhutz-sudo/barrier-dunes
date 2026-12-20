@@ -108,6 +108,9 @@ const resetMap = q('.map-reset');
 async function initialize() {
   const [L] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
   const map = L.map(mapElement, { scrollWheelZoom: false, dragging: !smallScreen.matches, maxZoom: 19, zoomSnap: 0.25 });
+  // Keep Leaflet's live layer credits outside the interactive map.
+  map.attributionControl.setPrefix(false);
+  q('.map-credits').append(map.attributionControl.getContainer());
   const allPoints = [...amenities.map((a) => a.coords), ...rentals.map((r) => r.coordinates)];
   function fit() {
     map.closePopup();

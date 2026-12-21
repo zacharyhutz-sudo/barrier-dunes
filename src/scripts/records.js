@@ -138,13 +138,65 @@ export function recordsPanel(
     root.innerHTML = html;
     root.scrollIntoView({ block: 'start' });
   }
+  let reviews = [], blocked = [];
+  const boardApi = (op,p={}) => rpc('bd_board_reviews',{op,p});
+  const decisionFor = f => reviews.find(r=>r.document===f.id);
+  const locked = f => blocked.includes(f.digest) || f.folder==='Financial packets';
+  const cleared = f => {
+    if (locked(f)) return false;
+    const r = decisionFor(f);
+    if (!r) return f.folder!=='Statement extracts' && f.section!=='Monthly statements';
+    return r.state==='Approved' && r.file_version===f.version;
+  };
+  async function refreshReviews(){
+    const data = await boardApi('list');
+    reviews = data?.items || [];
+    blocked = data?.blocked || [];
+  }
+  function queue(){
+    target=null;
+    const card = r => {
+      const f=find(r.document);
+      const status=f?.published?'Published':f && r.file_version!==f.version?'Reopen for review':r.state;
+      return `<article><small>${esc(status)} · ${esc(r.section)}</small>
+        <h3>${esc(r.title)}</h3>${text(r.instructions)}
+        ${r.note?text(r.note):''}
+        ${b('decision','View review',r.id)}
+        ${f?b('download','Download extract',f.id):''}</article>`;
+    };
+    const openItems=reviews.filter(r=>r.state!=='Approved');
+    show(back()+heading('Board approvals')+
+      text(openItems.length+' outstanding · '+(reviews.length-openItems.length)+' approved. These internal decisions never publish documents or record a formal board vote.')+
+      '<h2>Financial extracts</h2>'+reviews.filter(r=>r.document).map(card).join('')+
+      '<h2>Compliance checklist</h2>'+reviews.filter(r=>!r.document).map(card).join(''));
+  }
+  async function decide(id){
+    target=reviews.find(r=>r.id===id);
+    const r=target, f=find(r.document), original=files.find(x=>x.digest===r.source_digest);
+    const entries=await boardApi('history',{id}) || [];
+    const pending=r.state==='Pending', stale=f && r.file_version!==f.version;
+    const actions = stale || r.state==='Approved' ? submit('Reopen','state','Open') :
+      pending ? check('checked','I verified the evidence and checked any extract for private data and missing pages.',false)+
+        submit('Approve privately','state','Approved')+submit('Request changes','state','Changes requested') :
+        submit('Submit for review','state','Pending');
+    show(b('queue','All approvals')+heading(r.title)+text(r.state+' · '+r.instructions)+
+      (original?b('download','Private original',original.id):'')+
+      (r.pages?text('Source pages '+r.pages.join(', ')):'')+
+      (f?b('download','Download extract',f.id)+b('open','Access settings',f.id):b('category','See category',r.section))+
+      (r.note?text(r.note):'')+
+      (f?.published?warn('Withdraw this file before reopening review.') :
+        `<form data-op="decision">${f?'<input type="hidden" name="file_version" value="'+f.version+'">':''}
+        ${area('note','Evidence, minutes reference or requested changes','','required maxlength="1500"')}
+        ${actions}</form>`)+
+      '<h2>Decision history</h2>'+entries.map(e=>`<article><small>${esc(e.state)} · ${when(e.stamp)}</small>${text(e.note)}${text('Reviewer '+e.actor)}</article>`).join(''));
+  }
   async function load() {
     target = null;
     if (page === 'Records requests') requests = await api('requests');
     else {
       files = (await rpc('bd_library', { op: 'list', p: {} })) || [];
       if (page === 'Notices') meetings = await api('meetings');
-      else if (board) overview = await api('overview');
+      else if (board) { overview = await api('overview'); await refreshReviews(); }
     }
     if (!root.isConnected) return;
     if (selection && board && find(selection)) {
@@ -212,6 +264,7 @@ export function recordsPanel(
     ${holds.length ? warn(holds.length + ' active preservation holds') : ''}
     ${overview.urgent ? warn(overview.urgent + ' requests due soon or overdue') : ''}
     <p>${files.filter((f) => f.expires_on && f.expires_on <= local(Date.now() + 30 * 86400000).slice(0, 10)).length} expired or expiring within 30 days</p>
+    ${b('queue', 'Board approvals · '+reviews.filter(r=>r.state!=='Approved').length+' open','','primary')}
     ${b('match', 'Reconcile inventory · ' + overview.unmatched + ' unmatched')}${b('holds', 'Preservation & backups')}
     <details><summary>Publication checklist</summary><p>Counts show published files only. Confirm completeness, currency and applicability with the board.</p>
     ${sections.map((s) => `<div class="line"><span>${esc(s)}</span><strong>${publicFiles.filter((f) => f.section === s).length || 'Review'}</strong></div>`).join('')}</details></article>`
@@ -265,6 +318,8 @@ export function recordsPanel(
         heading(f.filename) +
         text(f.folder) +
         b('download', 'Download for review', f.id) +
+        (locked(f)?warn('Full financial packet. Keep private and use a separate extract.'): '') +
+        (decisionFor(f)?b('decision','Board review · '+decisionFor(f).state,decisionFor(f).id):'') +
         text(
           'All restricted classifications are accessible to board administrators. Keep privileged originals restricted. Upload a separate redacted copy to publish. Owners see the folder and file name too.',
         ) +
@@ -274,7 +329,7 @@ export function recordsPanel(
    <p>Set the retention date under the adopted policy. Dates only flag review. No automatic deletion or withdrawal.</p>
    ${check('checked', 'I reviewed this file, its category and metadata, verified currency and removed all protected information.', false)}
    ${f.published ? check('withdraw', 'Allow urgent withdrawal even if attached to a future meeting.', false) : ''}
-   ${submit('Publish to all owners', 'intent', 'publish')} ${submit(f.published ? 'Withdraw from owners' : 'Save restricted', 'intent', 'restrict')}</form>` +
+   ${cleared(f)?submit('Publish to all owners', 'intent', 'publish'):warn('Publication unavailable for this version.')} ${submit(f.published ? 'Withdraw from owners' : 'Save restricted', 'intent', 'restrict')}</form>` +
         audit(),
     );
   }
@@ -518,6 +573,14 @@ export function recordsPanel(
     if (!button) return;
     const { panel: action, value } = button.dataset;
     run(async () => {
+      if (action === 'queue') return queue();
+      if (action === 'decision') return decide(value);
+      if (action === 'category') {
+        section=value;
+        filter='';
+        home();
+        return;
+      }
       if (action === 'back') {
         home();
         root.scrollIntoView();
@@ -622,6 +685,15 @@ export function recordsPanel(
     )
       return;
     run(async () => {
+      if (op==='decision') {
+        if (!p.state) return;
+        if (p.state==='Approved' && !p.checked) throw Error('Confirm verification before approving.');
+        await boardApi('decide',p);
+        await refreshReviews();
+        queue();
+        message('Decision recorded privately. No documents published.');
+        return;
+      }
       if (p.pdf?.size) {
         if (p.pdf.size > 5242880) throw Error('Use a PDF up to 5 MB.');
         const bytes = new Uint8Array(await p.pdf.arrayBuffer());

@@ -161,7 +161,7 @@ export function recordsPanel(
       return `<article><small>${esc(status)} · ${esc(r.section)}</small>
         <h3>${esc(r.title)}</h3>${text(r.instructions)}
         ${r.note?text(r.note):''}
-        ${b('decision','View review',r.id)}
+        ${b('decision',r.document?'Review extract':'Review item',r.id)}
         ${f?b('download','Download extract',f.id):''}</article>`;
     };
     const openItems=reviews.filter(r=>r.state!=='Approved');
@@ -172,7 +172,7 @@ export function recordsPanel(
   }
   async function decide(id){
     target=reviews.find(r=>r.id===id);
-    const r=target, f=find(r.document), original=files.find(x=>x.digest===r.source_digest);
+    const r=target, f=find(r.document), original=r.source_digest && files.find(x=>x.digest===r.source_digest);
     const entries=await boardApi('history',{id}) || [];
     const pending=r.state==='Pending', stale=f && r.file_version!==f.version;
     const actions = stale || r.state==='Approved' ? submit('Reopen','state','Open') :
@@ -188,7 +188,7 @@ export function recordsPanel(
         `<form data-op="decision">${f?'<input type="hidden" name="file_version" value="'+f.version+'">':''}
         ${area('note','Evidence, minutes reference or requested changes','','required maxlength="1500"')}
         ${actions}</form>`)+
-      '<h2>Decision history</h2>'+entries.map(e=>`<article><small>${esc(e.state)} · ${when(e.stamp)}</small>${text(e.note)}${text('Reviewer '+e.actor)}</article>`).join(''));
+      '<h2>Decision history</h2>'+entries.map(e=>`<article><small>${esc(e.state)} · ${when(e.stamp)}</small>${text(e.note)}${text(e.actor?'Reviewer '+e.actor:'Automated file match')}</article>`).join(''));
   }
   async function load() {
     target = null;
@@ -323,7 +323,7 @@ export function recordsPanel(
         text(
           'All restricted classifications are accessible to board administrators. Keep privileged originals restricted. Upload a separate redacted copy to publish. Owners see the folder and file name too.',
         ) +
-        `<form data-op="review">${select('section', 'Category', sections, f.section || 'Other')}
+        `<form data-op="review">${select('section', 'Category', sections, decisionFor(f)?.section || f.section || 'Other')}
    ${select('classification', 'Access classification', ['Unreviewed', 'Board', 'Confidential', 'Legal', 'Personal', 'Owner'], f.classification)}
    <div class="columns">${field('expires', 'Expiration', f.expires_on, 'date', '')}${field('retain', 'Retain at least through', f.retain_until || String(Number(today.slice(0, 4)) + 7) + (today.endsWith('02-29') ? '-03-01' : today.slice(4)), 'date', f.retain_until ? 'min="' + f.retain_until + '"' : '')}</div>
    <p>Set the retention date under the adopted policy. Dates only flag review. No automatic deletion or withdrawal.</p>

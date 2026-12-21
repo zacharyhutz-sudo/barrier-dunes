@@ -21,9 +21,10 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const invitations=fs.readFileSync('src/scripts/invitations.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const participation=fs.readFileSync('src/scripts/participation.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const navigation=fs.readFileSync('src/scripts/navigation.js','utf8').replaceAll('export ','');
+ const governance=fs.readFileSync('src/scripts/governance.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const records=fs.readFileSync('src/scripts/records.js','utf8').replace(/^import .*;/gm,'').replaceAll('export ','');
  const portal=fs.readFileSync('src/scripts/portal.js','utf8').replace(/^import .*;/gm,'').replace('export function','function');
- await p.addScriptTag({content:'{'+records+';window.recordsPanel=recordsPanel;}'+'\n'+navigation+'\n'+participation+'\n'+operations+'\n'+invitations+'\n'+properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
+ await p.addScriptTag({content:'{'+governance+';window.governancePanel=governancePanel;}{'+records+';window.recordsPanel=recordsPanel;}'+'\n'+navigation+'\n'+participation+'\n'+operations+'\n'+invitations+'\n'+properties+'\n'+archive+'\n'+communications+'\n'+workflows+'\n'+community+'\n'+portal});
  await p.evaluate(board=>{
  const state={board,summary:board?{owners:0,pending:0,bytes:0,listed:0,activity:[]}:null,units:board?[]:['PS111'],review:board?[{code:'PS111',owner_rows:1,manager_rows:0,voting_labels:1}]:null,entries:[],requests:[{id:'r',status:'Open',unit:'PS111',title:'Drain',body:'<img src=x onerror=alert(1)>',created_at:new Date().toISOString()}]};
  const updates={notices:[],groups:{board:{contacts:2},'unit:PS111':{contacts:1,units:1}},feed:[{item_type:'request',item_id:'r',stamp:new Date().toISOString(),unread:true,title:'Drain',body:'Open'}]};
@@ -38,6 +39,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
    window.savedFiles.push({bucket,key,name:file.name,file});return {error:null};
  },download:async key=>({data:window.savedFiles.find(f=>f.key===key).file})})},
  rpc:async(name,args)=>{
+ if(name==='bd_governance'){
+ if(args.op==='overview')return {data:{routes:[{unit:'PS111',name:'Fixture',channel:'Mail'}],mode:'off',duties:window.duties||[]}};
+ if(args.op==='duty')window.duties=[args.p];
+ if(args.op==='check')return {data:{echo:args.p.challenge,checked:new Date().toISOString()}};
+ if(args.op==='choose')window.chosen=args.p;
+ return {data:{enabled:window.chosen?.enabled?['Notice']:[],terms:{Notice:'Meeting consent',Voting:'Voting consent'},units:['PS111']}};
+ }
  if(name==='bd_records'){
    if(args.op==='overview')return {data:{unmatched:0,urgent:0}};
    if(args.op==='meetings')return {data:window.meetings||[]};
@@ -153,6 +161,16 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  };
  const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.locator('.hero').waitFor();await fit();
+ if(board){
+ await p.locator('.hero [data-value="Compliance"]').click();await click('Add financial report');
+ await p.fill('#governance [name=label]','FY 2026');await p.fill('#governance [name=base]','2026-12-31');await click('Save record');
+ await p.getByText(/2027-03-31/).waitFor();await fit();
+ }else{
+ await click('Delivery & voting');await click('Test this device');await p.getByText(/Connection confirmed/).waitFor();
+ const card=p.locator('#governance article').first();await card.locator('summary').click();await card.locator('input[name=signature]').fill('Owner');await card.locator('input[name=agree]').check();await card.locator('button').click();
+ await p.getByText('Consented',{exact:true}).waitFor();await fit();
+ }
+ await click('Dashboard');
  await p.locator('.hero [data-value="Notices"]').click();await fit();
  if(board){
    await click('New notice');
@@ -338,7 +356,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
      rpc:async(name,args)=>{
        if(name==='bd_accept_invite'){window.accepted=[name,args.token];return {}}
        if(name==='bd_workspace')return {data:{board:false,entries:[],requests:[],units:['PS111','SC111']}};
-       if(name==='bd_owner_profile'){
+       if(name==='bd_governance'&&args.op==='mine')return {data:{enabled:[],units:['PS111'],terms:{Notice:'Consent',Voting:'Vote'}}};
+ if(name==='bd_owner_profile'){
          if(args?.changes)window.joinedProfile=args.changes;
          return {data:{units:['PS111','SC111'],profile:window.joinedProfile?{...window.joinedProfile,revision:1}:null,directory:[]}};
        }
@@ -355,7 +374,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await p.fill('[name=name]','Test owner');
  await p.check('[name=confirm]');await p.check('[name=updates]');
  await p.uncheck('[name=category][value=reply]');
- await click('Confirm and finish');await p.locator('.hero').waitFor();
+ await click('Confirm and finish');await p.locator('#governance').waitFor();
  const profile=await p.evaluate(()=>window.joinedProfile);
  assert.deepEqual(profile.confirmed_units,['PS111','SC111']);
  assert.equal(profile.updates,true);assert.equal(profile.categories.includes('reply'),false);

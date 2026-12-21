@@ -1,5 +1,5 @@
 const titles={
- preview:'Portal email test',notice:'New HOA announcement',invite:'Your Barrier Dunes HOA invitation',
+ official:'Official meeting notice',preview:'Portal email test',notice:'New HOA announcement',invite:'Your Barrier Dunes HOA invitation',
  request:'Service request update',reply:'New Discussion Forum reply',
  survey:'A new Survey is available',event:'New or updated HOA event',
  reminder:'HOA event reminder',success:'Delivery test',bounce:'Bounce test',complaint:'Complaint test'
@@ -15,6 +15,13 @@ export function payload(job,mode){
  if(!Object.hasOwn(titles,kind)||!['live','simulator','preview'].includes(mode)||(mode==='preview')!==(kind==='preview')||simulator!==(mode==='simulator')
    ||(simulator&&address!==kind+'@simulator.amazonses.com')
    ||!/^\S+@[^\s@,;<>]+$/.test(address)||/[,;<>]/.test(address))throw Error('Invalid destination');
+ if(kind==='official'){
+   const m=job.meeting;
+   if(!m||![m.title,m.time,m.venue,m.agenda].every(v=>typeof v==='string'&&v.trim()))throw Error('Missing meeting details');
+   const body=[m.title,m.time,m.venue,'Agenda',m.agenda,'Meeting materials and revisions','https://barrierdunes.org/portal/?notices=1','Manage official notice consent under Delivery & voting in your account.'].join('\n\n');
+   const part=Data=>({Charset:'UTF-8',Data});
+   return {FromEmailAddress:'Barrier Dunes HOA <notifications@barrierdunes.org>',Destination:{ToAddresses:[address]},Content:{Simple:{Subject:part('Barrier Dunes HOA | Official meeting notice'),Body:{Text:part(body)}}}};
+ }
  const invite=kind==='invite';
  if(invite&&!/^[a-f0-9]{64}$/.test(token))throw Error('Invalid invite');
  const url='https://barrierdunes.org/portal/'+(invite?'#invite='+token:'');

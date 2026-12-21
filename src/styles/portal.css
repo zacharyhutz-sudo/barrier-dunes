@@ -300,3 +300,11 @@ body:has(#hoa dialog[open]){overflow:hidden}
  #hoa #official .columns{grid-template-columns:minmax(0,1fr);gap:6px}
  #hoa #official :is(input,textarea,select){font-size:16px}
 }
+
+#hoa #governance{min-width:0;scroll-margin-top:90px}
+#hoa #governance details{margin:12px 0;border-top:1px solid var(--border);padding:10px 0}
+#hoa #governance summary{cursor:pointer;font-weight:650;padding:12px 0}
+#hoa #governance button{margin:3px 2px;max-width:100%;white-space:normal}
+#hoa #governance :is(input,form,textarea){max-width:100%;min-width:0;font-size:16px}
+#hoa #route-list{max-height:350px;overflow:auto}
+#hoa #route-list p{border-bottom:1px solid var(--border);padding:10px 0}

@@ -65,3 +65,11 @@ test('Signed setup notices without an SES event do not trigger retries',()=>{
   assert.equal(eventFrom(message),null);
  }
 });
+
+test('Formal notice requires live mode and all meeting details',()=>{
+ const job={address:'owner@example.org',kind:'official',meeting:{title:'Annual meeting',agenda:'Approval of minutes',time:'12:00 ET',venue:'Hall'}};
+ assert.throws(()=>payload(job,'preview'));
+ assert.throws(()=>payload({...job,meeting:null},'live'));
+ const msg=payload(job,'live').Content.Simple.Body.Text.Data;
+ for(const value of [...Object.values(job.meeting),'?notices=1'])assert(msg.includes(value));
+});

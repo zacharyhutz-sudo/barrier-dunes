@@ -1,3 +1,4 @@
+import { governancePanel } from './governance.js';
 import { recordsPanel } from './records.js';
 import { navigation } from './navigation.js';
 import { participationPanel } from './participation.js';
@@ -120,8 +121,9 @@ export function startPortal(client){
     const role=data.community?.president?'President':data.member?'Board member':board?'Portal admin':data.ops?'Property manager':data.tech?'Maintenance':units.length?'Owner portal':'Rental manager';
     if(units.length){
       tabs.splice(1,0,'My properties');
-      tabs.push('Directory','Account');
+      tabs.push('Directory','Account','Delivery & voting');
     }
+    if(board)tools.push('Compliance');
     if(page!=='Notifications'&&![...tabs,...tools].includes(page))page='Home';
     const kind=Object.keys(categories).find(k=>categories[k]===page);
     const open=requests.filter(r=>r.status!=='Resolved');
@@ -137,6 +139,7 @@ export function startPortal(client){
         <p>${codes.length?codes.map(esc).join(' · '):date(Date.now())}${tabs.includes('Requests')?' · '+open.length+' open request'+(open.length===1?'':'s'):''}</p>
         <div class="quick">
         ${tabs.includes('Notices')?button('page','Notices','Notices')+button('page','Official records','Official records'):''}
+        ${board?button('page','Compliance','Compliance'):''}
         ${data.ops?button('page','View service requests','Requests'):codes.length?button('request-unit','New service request',codes[0]):button('page',data.tech?'View assignments':'View events',data.tech?'Requests':'Calendar')}
         ${board?button('page','Invite someone','Invitations'):units.length?button('page','View my unit','My properties'):''}</div></div>
         ${board?'<div id="records-reminder"></div>':''}
@@ -147,6 +150,8 @@ export function startPortal(client){
         <div class="columns">
         ${tabs.includes('Announcements')?`<section><h2>Latest updates</h2>${updates.slice(0,3).map(entry).join('')||empty('No announcements yet.')}</section>`:''}
         ${tabs.includes('Calendar')?`<section><h2>Upcoming events</h2>${events.slice(0,3).map(entry).join('')||empty('No upcoming events.')}</section>`:''}</div>`;
+    }else if(['Delivery & voting','Compliance'].includes(page)){
+      body='<section id="governance"></section>';
     }else if(['Notices','Official records','Records requests'].includes(page)){
       body='<section id="official"></section>';
     }else if(page==='Surveys'||page==='Proxy voting'){
@@ -189,6 +194,8 @@ export function startPortal(client){
       window.scrollTo({top:0,behavior:'instant'});
       requestAnimationFrame(()=>content.querySelector('#workspace')?.focus({preventScroll:true}));
     }
+    const governance=content.querySelector('#governance');
+    if(governance)governancePanel(governance,client,esc,page==='Compliance',alert);
     const records=content.querySelector('#official');
     if(records)recordsPanel(records,client,data,esc,page,alert,panelSelection?.filter);
     const reminder=content.querySelector('#records-reminder');
@@ -217,7 +224,7 @@ export function startPortal(client){
       initialUnit='';
     }
     const account=shell.querySelector('#account');
-    if(account)accountPanel(account,client,esc,shell.dataset.admin,page==='Directory',()=>{page='Home';render();alert('Your owner account is set up.')});
+    if(account)accountPanel(account,client,esc,shell.dataset.admin,page==='Directory',()=>{page='Delivery & voting';render();alert('Account saved. Review your optional delivery and voting choices.')});
     const prompt=content.querySelector('#setup-prompt');
     if(prompt)Promise.resolve(client.rpc('bd_enrollment_needed',{})).then(({data:needed})=>{
       if(needed===true&&prompt.isConnected){

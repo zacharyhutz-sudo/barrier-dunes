@@ -35,6 +35,11 @@ export async function participationPanel(root,client,data,esc,formal,deepLink){
   async function write(op,p,message){
     const id=await rpc('bd_participate',{op,p});
     await load(op==='discard'?null:id);
+    if(op==='cast'){
+      const {data}=await client.rpc('bd_governance',{op:'mine',p:{}});
+      const receipt=data?.receipts?.find(r=>r.unit===p.unit&&r.form===id);
+      message+=' '+(receipt?'Receipt '+receipt.receipt+'. ':'')+'View your receipts under Delivery & voting.';
+    }
     say(message);
   }
   function list(){

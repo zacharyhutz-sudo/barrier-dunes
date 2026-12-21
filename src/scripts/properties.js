@@ -318,6 +318,8 @@ export async function accountPanel(root,client,esc,admin,directoryOnly=false,onC
         <button class="primary">${setup?'Confirm and finish':'Save preferences'}</button>
         <span role="status"></span>
       </form>
+      <button type="button" data-do="page" data-value="Delivery & voting">Delivery &amp; voting</button>
+      <p>Official meeting notices and voting have separate consent settings.</p>
       <h2>Phone Book</h2><div id="public-names"></div>`;
     if(directoryOnly)root.innerHTML='<h1>Phone Book</h1><p>Only details shared by owners appear here. Manage your listing in Account.</p><label>Search<input id="directory-search" type="search" placeholder="Name, unit, phone or email"></label><div id="public-names"></div>';
     const showNames=rows=>{

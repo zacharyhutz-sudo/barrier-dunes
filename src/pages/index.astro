@@ -14,7 +14,6 @@ const galleryImages = [
 
 <Layout page="home">
   <!-- Hero Section -->
-  <div class="notice-strip"><a href={routes.portal+'?notices=1'}>Notices</a><span>Owner sign-in required</span></div>
   <section class="home-hero relative isolate flex items-center overflow-hidden bg-beach-slate">
     <div class="hero-shade absolute inset-0 z-10" aria-hidden="true"></div>
     <img
@@ -143,8 +142,6 @@ const galleryImages = [
     }
   }
 
-  .notice-strip { display:flex; gap:12px; justify-content:center; align-items:center; background:#edf3ed; color:#34594f; font-size:13px; }
-  .notice-strip a { display:inline-flex; align-items:center; min-height:44px; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
   .home-hero {
     min-height: clamp(460px, 67svh, 770px);
   }

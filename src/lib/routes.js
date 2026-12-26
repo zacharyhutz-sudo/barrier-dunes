@@ -8,6 +8,7 @@ export const routes = {
   condos: withBase('condos/'),
   guide: withBase('guest-guide/'),
   rules: withBase('rules-and-regulations/'),
+  rulesPdf: withBase('documents/barrier-dunes-rules-2026.pdf'),
   attractions: withBase('local-attractions/'),
   areaServices: withBase('local-resources/'),
   communityResources: withBase('barrier-dunes-resources/'),

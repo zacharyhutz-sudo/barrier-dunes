@@ -25,9 +25,6 @@ import { routes } from '../lib/routes.js';
           Owner portal
         </a>
       </nav>
-      <div class="contacts">
-        <a href="mailto:cheryl@rapacpas.com">Association records</a>
-      </div>
     </div>
     <div class="legal">
       <span>&copy; {new Date().getFullYear()} Barrier Dunes Community Association</span>
@@ -43,7 +40,7 @@ import { routes } from '../lib/routes.js';
   }
   .footer-main {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr 1fr;
+    grid-template-columns: 1.5fr 1fr 1fr;
     gap: 24px;
     padding: 48px 0;
   }
@@ -53,8 +50,7 @@ import { routes } from '../lib/routes.js';
     min-height: 38px;
     width: fit-content;
   }
-  a:hover,
-  .contacts a {
+  a:hover {
     text-decoration: underline;
     text-decoration-color: #8ba19a;
     text-underline-offset: 4px;
@@ -88,13 +84,6 @@ import { routes } from '../lib/routes.js';
     }
     .footer-main > div {
       grid-column: 1/-1;
-    }
-    .contacts {
-      display: flex;
-      gap: 0 18px;
-      flex-wrap: wrap;
-      border-top: 1px solid #cddbd4;
-      padding-top: 12px;
     }
     a {
       min-height: 44px;

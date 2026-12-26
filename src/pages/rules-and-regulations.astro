@@ -1,8 +1,20 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PageHero from '../components/PageHero.astro';
+import { routes } from '../lib/routes.js';
 
 const sections = [
+  {
+    id: 'gate',
+    label: 'Gate',
+    title: 'Front Gate',
+    rules: [
+      'All nonowners need an authorized guest pass. Owners must issue a pass to each guest before arrival. Guests cannot enter without the access code from the property owner.',
+      'Owners must use their own assigned credentials and may not share them. Owners are responsible for their guests, tenants, invitees, vendors and property managers.',
+      'Use the pedestrian gate when walking or cycling.',
+      'Do not follow another vehicle through the gate, hold it open, force it, bypass it or damage the gate system.',
+    ],
+  },
   {
     id: 'homes',
     label: 'Homes',
@@ -21,7 +33,6 @@ const sections = [
       'Fires and fireworks are not permitted anywhere on Barrier Dunes property.',
       'Golf carts are to be used for transportation purposes only and all drivers must be licensed and at least 16 years old. No parking on grass.',
       'Speed limit within the gates of Barrier Dunes is 17 miles per hour. For the safety of pedestrians and cyclists, please abide by the speed limit.',
-      'The gate code changes monthly. Please make sure you and your guests have the proper monthly code.',
       'Sea turtle nesting season is May 1st through October 31st. Please turn off or shield outdoor lights and close drapes/blinds to prevent lights from shining onto the beach.',
     ],
   },
@@ -30,9 +41,8 @@ const sections = [
     label: 'Trash',
     title: 'Garbage & Maintenance',
     rules: [
-      'Normal collection (March 15 – Labor Day): Mon, Wed, Fri. Other times: Mon, Thu.',
-      'Garbage must be placed in containment areas the night before pickup.',
-      'Household garbage must be in bags and placed in closed garbage closets.',
+      'From March 15 through Labor Day, pickup is Monday, Wednesday and Friday. Off-season pickup is Monday and Thursday or as needed.',
+      'The night before pickup, put bagged trash in the designated enclosure under your unit. Keep it out of sight from the street.',
       'Fish remnants (fish guts, bait, scallop shells) must be disposed of off-site.',
       'Large items (TVs, furniture, grills) will not be picked up and must be disposed of by homeowners.',
     ],
@@ -43,9 +53,10 @@ const sections = [
     title: 'Parking & Vehicles',
     rules: [
       'Only private passenger vehicles allowed in driveways.',
-      'Boats and trailers must be parked under the unit (if they fit).',
-      'Overflow parking is limited to 14 days while the owner/guest is on property.',
-      "No parking on streets or grass. No R.V.'s or Campers allowed in common areas.",
+      'Park boats and trailers under your unit, never in driveways. Boat parking off Parkview Drive is available on a first-come, first-served basis.',
+      'Owners and guests may use overflow parking for up to 14 days while on the property. After 14 days, the association issues a violation notice with 48 hours to comply before towing.',
+      'Do not remove white posts. The association bills for damages at cost plus 50%.',
+      "Do not park on streets or grass. RVs and campers are prohibited in common areas.",
       "Unauthorized vehicles are subject to towing at the owner's expense.",
     ],
   },
@@ -56,7 +67,7 @@ const sections = [
     rules: [
       'All pets must be kept on a leash at all times. Do not leave pets unattended on decks.',
       'Pet waste must be cleaned up immediately. Use the provided waste stations.',
-      'Golf carts, skateboards, and scooters are not allowed on boardwalks or walkways.',
+      'Keep golf carts, skateboards and scooters off boardwalks, walkways and tennis courts and out of pool areas.',
     ],
   },
   {
@@ -76,9 +87,9 @@ const sections = [
     label: 'Courts',
     title: 'Tennis Court Rules',
     rules: [
-      'Open from 8:00 A.M. until 10:00 P.M. Lights must be turned off when leaving.',
+      'Tennis and pickleball courts are open from 8 a.m. to 10 p.m.',
       'Regulation shoes must be worn. No bicycles, skateboards, or pets on courts.',
-      'Courts are for tennis and pickle-ball only.',
+      'Courts are for tennis and pickleball only.',
       'Remove all trash (balls, cans, lids) before leaving.',
     ],
   },
@@ -88,10 +99,22 @@ const sections = [
     title: 'Beach Information',
     rules: [
       'Walking or playing on the dunes is strictly prohibited by state law.',
-      'Pets must be on a leash and waste disposed of properly (County Ordinance).',
-      'Fill in all holes dug in the sand before dusk.',
-      'All beach gear must be removed daily (Leave No Trace ordinance).',
-      'Open fires must follow Gulf County ordinances (100ft from structures, natural wood only).',
+      {
+        text: 'Keep pets on a leash and pick up their waste.',
+        label: 'Gulf County pet rules',
+        href: 'https://www.visitgulf.com/things-to-do/beaches/pet-friendly-beaches/',
+      },
+      'Fill in holes before leaving the beach, no later than dusk.',
+      {
+        text: 'Remove all beach gear each day, no later than one hour after sunset.',
+        label: 'Leave No Trace guidelines',
+        href: 'https://www.visitgulf.com/protect-our-shores/leave-no-trace/',
+      },
+      {
+        text: 'Check for local fire bans first. On the public beach, keep fires at least 100 feet from structures, including boardwalks. Burn only natural wood, stay with the fire and remove all remains the same day after extinguishing it.',
+        label: 'Gulf County beach fire ordinance, § 9 (PDF)',
+        href: 'https://www.gulfcounty-fl.gov/common/pages/DisplayFile.aspx?itemId=9182014#page=9',
+      },
     ],
   },
 ];
@@ -100,12 +123,12 @@ const sections = [
 <Layout page="rules">
   <PageHero title="Community rules" image="images/beach-boardwalk.webp" imagePosition="center 64%">
     <a
-      href="https://irp-cdn.multiscreensite.com/98c7d9ee/files/uploaded/BD%20Rules%20and%20Regulations%20Revised%2010-12-2020.pdf"
+      href={routes.rulesPdf}
       target="_blank"
       rel="noopener noreferrer"
       class="text-action"
     >
-      Download rules (PDF, Oct 2020)
+      Download 2026 rules (PDF)
     </a>
   </PageHero>
   <div class="wrap rules-layout">
@@ -134,7 +157,14 @@ const sections = [
           <h2>{section.title}</h2>
           <ul>
             {section.rules.map((rule) => (
-              <li data-rule>{rule}</li>
+              <li data-rule>
+                {typeof rule === 'string' ? rule : (
+                  <>
+                    {rule.text}{' '}
+                    <a class="inline-link" href={rule.href}>{rule.label}</a>
+                  </>
+                )}
+              </li>
             ))}
           </ul>
         </section>
@@ -214,7 +244,7 @@ const sections = [
   button {
     margin-right: 12px;
   }
-  @media (max-width: 800px), (max-height: 600px) {
+  @media (max-width: 800px), (max-height: 660px) {
     .rules-layout {
       display: block;
       font-size: 15px;

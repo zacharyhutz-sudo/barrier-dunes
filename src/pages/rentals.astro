@@ -1,0 +1,220 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SaveStay from '../components/SaveStay.astro';
+import { assetUrl, routes } from '../lib/routes.js';
+import { rentals, amenities } from '../lib/rentals.js';
+import '../styles/stays.css';
+const listingEmail = 'mailto:hutzellcreativeco@gmail.com?subject=' +
+  encodeURIComponent('Barrier Dunes rental listing') + '&body=' +
+  encodeURIComponent([
+    'Hello Hutzell Creative Co.,',
+    '',
+    'I’d like to list my property on the Barrier Dunes website.',
+    '',
+    'Owner name: ',
+    'Property name and address: ',
+    'Booking link (if available): ',
+  ].join('\r\n'));
+const filters = [...new Set(rentals.flatMap((r) => r.tags))].sort();
+const facts = [
+  ['Bedrooms', (r) => r.bedrooms],
+  ['Beds', (r) => r.beds],
+  ['Capacity', (r) => r.guests],
+  ['Bathrooms', (r) => r.baths],
+  ['Pet policy', (r) => r.pets],
+  ['Highlights', (r) => r.features.join(' · ')],
+];
+---
+
+<Layout page="rentals">
+  <section class="stay-intro wrap">
+    <h1>Vacation rentals</h1>
+    <p>Explore townhomes, cottages and houses at Barrier Dunes. Book directly with the owner or rental manager.</p>
+  </section>
+  <section class="wrap map-area" aria-labelledby="community-map">
+    <div class="map-heading">
+      <h2 id="community-map" tabindex="-1">Community map</h2>
+      <a class="text-action" href="#rentals">Skip to listings</a>
+    </div>
+    <p data-map-status role="status" hidden></p>
+    <noscript>
+      <p>Enable JavaScript to view the interactive map.</p>
+      <style>
+        .map-layout {
+          display: none;
+        }
+      </style>
+    </noscript>
+    <div class="map-layout">
+      <details class="map-key">
+        <summary>Rentals &amp; amenities</summary>
+        <div class="map-controls">
+          <h3>Rentals</h3>
+          {rentals.map((r, i) => (
+            <a class="map-jump" href={'#' + r.id} data-locate={r.slug}>
+              <span>{i + 1}</span>
+              {r.name}
+            </a>
+          ))}
+          <h3>Amenities</h3>
+          {amenities.map((a, i) => (
+            <button type="button" disabled data-amenity={i}>
+              {a.name}
+            </button>
+          ))}
+        </div>
+      </details>
+      <div class="map-shell">
+        <div id="condo-map" aria-label="Map of Barrier Dunes"></div>
+        <button type="button" class="map-reset" hidden>
+          Show all
+        </button>
+      </div>
+    </div>
+    <div class="map-credits"></div>
+  </section>
+  <section class="wrap" id="rentals" tabindex="-1" aria-label="Vacation rentals">
+    <div class="stay-tools">
+      <h2>Listings</h2>
+      <div class="filters" hidden>
+        <label>
+          <span class="sr-only">Filter by feature</span>
+          <select data-feature>
+            <option value="">All features</option>
+            {filters.map((tag) => (
+              <option>{tag}</option>
+            ))}
+          </select>
+        </label>
+        <button type="button" data-saved-only aria-pressed="false">
+          Saved
+        </button>
+        <span class="sr-only" data-count role="status"></span>
+        <button type="button" data-compare>
+          Compare
+        </button>
+      </div>
+    </div>
+    <div data-no-stays hidden>
+      <h2>No matching rentals</h2>
+      <p>Use the heart to save a rental on this device.</p>
+      <button class="site-button" type="button" data-clear>
+        Show all rentals
+      </button>
+    </div>
+    <div class="stay-list">
+      {rentals.map((r) => (
+        <article id={r.id} class="stay" data-listing={r.slug} data-tags={r.tags.join('|')}>
+          <div class="stay-image" data-image={r.image}>
+            <a href={routes.rentals + r.slug + '/'} aria-label={`Explore ${r.name}`}>
+              <img
+                src={assetUrl(`images/optimized/${r.image}-1000.webp`)}
+                alt={r.alt}
+                width="1000"
+                height="750"
+                srcset={`${assetUrl('images/optimized/' + r.image + '-480.webp')} 480w, ${assetUrl('images/optimized/' + r.image + '-1000.webp')} 1000w`}
+                sizes="(min-width:1280px) 595px, (min-width:760px) 47vw, 100vw"
+                loading="lazy"
+              />
+            </a>
+            <SaveStay rental={r} />
+          </div>
+          <div class="stay-info">
+            <h2>
+              <a href={routes.rentals + r.slug + '/'}>{r.name}</a>
+            </h2>
+            <p class="stay-spec">
+              {r.bedrooms} bedrooms · {r.baths}
+              {r.guests === 'Ask owner' ? '' : ' · ' + r.guests}
+            </p>
+            <div class="stay-actions">
+              <a class="text-action" href={routes.rentals + r.slug + '/'} aria-label={'View ' + r.name}>
+                View rental
+              </a>
+              <a
+                class="text-action"
+                href={r.link}
+                target="_blank"
+                rel="sponsored noopener noreferrer"
+                data-availability={r.slug}
+                aria-label={`Check availability for ${r.name} (opens in new tab)`}
+              >
+                Availability
+              </a>
+              <a
+                class="text-action"
+                href="#community-map"
+                data-pin={r.slug}
+                aria-label={'Locate ' + r.name + ' on the map'}
+              >
+                Map
+              </a>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+    <dialog class="compare" aria-labelledby="compare-title">
+      <header>
+        <h2 id="compare-title">Compare rentals</h2>
+        <button type="button" aria-label="Close comparison" autofocus>
+          ×
+        </button>
+      </header>
+      <div class="compare-paging" hidden>
+        <button type="button" aria-label="Previous rental columns" class="icon-control prev"></button>
+        <span>Scroll to compare</span>
+        <button type="button" aria-label="Next rental columns" class="icon-control"></button>
+      </div>
+      <div class="compare-scroll" tabindex="0" role="region" aria-label="Rental comparison">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Rental</th>
+              {rentals.map((r) => (
+                <th scope="col" data-col={r.slug}>
+                  <a href={routes.rentals + r.slug + '/'}>{r.name}</a>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {facts.map(([label, value]) => (
+              <tr>
+                <th scope="row">{label}</th>
+                {rentals.map((r) => (
+                  <td data-col={r.slug}>{value(r)}</td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">Booking</th>
+              {rentals.map((r) => (
+                <td data-col={r.slug}>
+                  <a
+                    href={r.link}
+                    target="_blank"
+                    rel="sponsored noopener noreferrer"
+                    data-availability={r.slug}
+                  >
+                    Availability
+                  </a>
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </dialog>
+  </section>
+  <aside class="wrap list-invite" id="list-your-property">
+    <div>
+      <h2>Own a property at Barrier Dunes?</h2>
+      <p>Email Hutzell Creative Co. with your property name, address and booking link to request a listing.</p>
+    </div>
+    <a href={listingEmail} class="site-button">List Your Property</a>
+  </aside>
+</Layout>
+<script>
+  import '../scripts/directory.js';
+</script>

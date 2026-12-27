@@ -13,7 +13,7 @@ interface Props {
 
 const { page, rental } = Astro.props;
 const seo = rental ? {
-  path: '/condos/' + rental.slug + '/',
+  path: '/rentals/' + rental.slug + '/',
   title: rental.name + ' | Barrier Dunes, Cape San Blas',
   description: rental.intro,
   photo: 'community' as const,

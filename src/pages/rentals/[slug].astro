@@ -1,0 +1,123 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import SaveStay from '../../components/SaveStay.astro';
+import Lightbox from '../../components/Lightbox.astro';
+import { assetUrl, routes } from '../../lib/routes.js';
+import { rentals } from '../../lib/rentals.js';
+import '../../styles/stays.css';
+export function getStaticPaths() {
+  return rentals.map((r) => ({ params: { slug: r.slug }, props: { r } }));
+}
+const { r } = Astro.props;
+const pics = [
+  ['images/optimized/' + r.image + '-1000.webp', r.alt, r.name],
+  ...(r.photos ?? []).map(({ file, alt, label, width = 1536 }) => {
+    const path = 'images/optimized/' + r.image + '-' + file;
+    return [path + '.webp', alt, label, path + '-600.webp', width];
+  }),
+  ['images/pool-beach-view.jpg', 'Gulf-front pool at Barrier Dunes', 'Community pool'],
+  ['images/gallery/home/boardwalk.webp', 'Beach access over the dunes', 'Community beach access'],
+];
+---
+
+<Layout page="rentals" rental={r}>
+  <article class="wrap property" data-detail={r.slug}>
+    <nav class="detail-nav" aria-label="Rental navigation">
+      <a href={routes.rentals + '#' + r.id}>All rentals</a>
+      <button type="button" data-share hidden>
+        Share
+      </button>
+      <SaveStay rental={r} />
+    </nav>
+    <h1>{r.name}</h1>
+    <p class="property-address">{r.address ? r.address + ' · ' : ''}Barrier Dunes, Cape San Blas, FL</p>
+    <div class:list={['property-photos', { 'property-grid': pics.length > 3 }]} data-image={r.image}>
+      {pics.map(([src, alt, label, thumbnail, width], i) => (
+        <a href={assetUrl(src)} data-photo={label}>
+          <img
+            src={assetUrl(thumbnail || src)}
+            srcset={thumbnail ? assetUrl(thumbnail) + ' 600w, ' + assetUrl(src) + ' ' + width + 'w' : undefined}
+            sizes={thumbnail ? '(max-width: 759px) 48vw, (max-width: 1200px) 32vw, 400px' : undefined}
+            alt={alt}
+            fetchpriority={i === 0 ? 'high' : 'auto'}
+          />
+          {i > 0 && <span>{label}</span>}
+        </a>
+      ))}
+    </div>
+    <Lightbox />
+    <div class="property-copy">
+      <section>
+        <h2>Inside the rental</h2>
+        <p>{r.intro}</p>
+        <dl>
+          {[
+            ['Bedrooms', r.bedrooms],
+            ['Beds', r.beds],
+            ['Bathrooms', r.baths],
+            ['Capacity', r.guests],
+            ['Pet policy', r.pets],
+          ].map(([k, v]) => (
+            <div>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <h2>What’s included</h2>
+        <ul>
+          {r.features.map((feature) => (
+            <li>{feature}</li>
+          ))}
+        </ul>
+      </section>
+      <aside>
+        <h2>Check dates &amp; rates</h2>
+        <p>
+          Visit the {r.ownerDirect ? 'owner’s' : 'rental manager’s'} site for current availability, full
+          photos, fees and booking terms.
+        </p>
+        <a
+          class="site-button"
+          target="_blank"
+          rel="sponsored noopener noreferrer"
+          data-availability={r.slug}
+          href={r.link}
+        >
+          Check availability
+        </a>
+        <div class="link-row">
+          <a class="text-action" href={routes.rentals + '?pin=' + r.slug + '#community-map'}>
+            Community map
+          </a>
+          <a class="text-action" href={routes.guide}>
+            Guest guide
+          </a>
+        </div>
+      </aside>
+    </div>
+  </article>
+  <section class="more-stays">
+    <div class="wrap">
+      <h2>More rentals at Barrier Dunes</h2>
+      <div>
+        {rentals
+          .filter((other) => other.slug !== r.slug)
+          .map((other) => (
+            <a href={routes.rentals + other.slug + '/'}>
+              <div class="more-image" data-image={other.image}>
+                <img
+                  src={assetUrl('images/optimized/' + other.image + '-480.webp')}
+                  width="480"
+                  height="360"
+                  loading="lazy"
+                  alt=""
+                />
+              </div>
+              <h3>{other.name}</h3>
+            </a>
+          ))}
+      </div>
+    </div>
+  </section>
+</Layout>

@@ -5,7 +5,7 @@ const withBase = (path = '') => `${baseUrl}${String(path).replace(/^\/+/, '')}`;
 
 export const routes = {
   home: baseUrl,
-  condos: withBase('condos/'),
+  rentals: withBase('rentals/'),
   guide: withBase('guest-guide/'),
   rules: withBase('rules-and-regulations/'),
   rulesPdf: withBase('documents/barrier-dunes-rules-2026.pdf'),

@@ -38,7 +38,7 @@ npm run dev
 npm run build
 ```
 
-## Condo directory
+## Rental directory
 
 Edit `src/lib/rentals.js` to update the cards, comparison, detail pages, map and sitemap together. Keep existing IDs and slugs stable for bookmarked URLs. Place the two 4:3 WebP sizes in `public/images/optimized/` using the existing naming pattern. Use the same coordinates for rentals that should share a marker. Guests save a shortlist locally in their browser. The external owner or manager handles dates, rates and reservations.
 

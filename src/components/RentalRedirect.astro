@@ -1,0 +1,19 @@
+---
+import { routes } from '../lib/routes.js';
+import { publicOrigin } from '../lib/seo';
+const suffix = Astro.params.slug ? Astro.params.slug + '/' : '';
+const target = routes.rentals + suffix;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Barrier Dunes Rentals</title>
+    <link rel="canonical" href={publicOrigin + '/rentals/' + suffix} />
+    <script is:inline define:vars={{ target }}>
+      window.location.replace(target + window.location.search + window.location.hash);
+    </script>
+    <meta http-equiv="refresh" content={'0;url=' + target} />
+  </head>
+  <body><a href={target}>Continue to Barrier Dunes rentals</a></body>
+</html>

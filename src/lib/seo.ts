@@ -4,13 +4,13 @@ export const pages = {
   home: {
     path: '/',
     title: 'Barrier Dunes on Cape San Blas, Florida',
-    description: 'Explore Barrier Dunes, a private Gulf-front community on Cape San Blas, Florida. Find condo rentals, beach amenities, community rules, and homeowner resources.',
+    description: 'Explore Barrier Dunes, a private Gulf-front community on Cape San Blas, Florida. Find vacation rentals, beach amenities, community rules, and homeowner resources.',
     photo: 'coast',
   },
-  condos: {
-    path: '/condos/',
-    title: 'Barrier Dunes Condo Rentals on Cape San Blas',
-    description: 'Compare privately owned condo rentals at Barrier Dunes on Cape San Blas. See bedrooms, amenities, and community map locations, then check availability with each owner.',
+  rentals: {
+    path: '/rentals/',
+    title: 'Barrier Dunes Vacation Rentals on Cape San Blas',
+    description: 'Compare privately owned vacation rentals at Barrier Dunes on Cape San Blas. See bedrooms, amenities, and community map locations, then check availability with each owner.',
     photo: 'community',
   },
   guide: {

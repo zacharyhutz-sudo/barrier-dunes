@@ -4,7 +4,7 @@ import { assetUrl, routes } from '../lib/routes.js';
 const normalizePath = (path) => path.replace(/\/index\.html$/, '/').replace(/\/$/, '');
 const currentPath = normalizePath(Astro.url.pathname);
 const navLinks = [
-  { text: 'Condos', href: routes.condos },
+  { text: 'Rentals', href: routes.rentals },
   { text: 'Guest guide', href: routes.guide },
   { text: 'Explore the Cape', href: routes.attractions },
   { text: 'Community rules', href: routes.rules },
@@ -14,7 +14,7 @@ const navLinks = [
   ...link,
   current:
     normalizePath(link.href) === currentPath ||
-    (link.href === routes.condos && currentPath.startsWith(routes.condos)),
+    (link.href === routes.rentals && currentPath.startsWith(routes.rentals)),
 }));
 const resources = navLinks.filter((link) =>
   [routes.rules, routes.areaServices, routes.communityResources].includes(link.href),
@@ -55,8 +55,8 @@ const resources = navLinks.filter((link) =>
       </a>
     </div>
     <div class="menu-toggle">
-      <a class="quick-stays" href={currentPath === normalizePath(routes.condos) ? '#rentals' : routes.condos}>
-        {currentPath === normalizePath(routes.condos) ? 'Listings' : 'Condos'}
+      <a class="quick-stays" href={currentPath === normalizePath(routes.rentals) ? '#rentals' : routes.rentals}>
+        {currentPath === normalizePath(routes.rentals) ? 'Listings' : 'Rentals'}
       </a>
       <button
         id="mobile-menu-button"

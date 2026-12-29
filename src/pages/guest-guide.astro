@@ -80,6 +80,14 @@ const topics = [
           </div>
         </article>
       ))}
+      <article class="resource-row" id="local-rentals">
+        <h2>Local rentals</h2>
+        <div>
+          <p>Bike rentals · <a href="https://www.sanflearentals.com/">San Flea Rentals</a></p>
+          <p>Beach equipment · <a href="https://www.sanfleabeachservice.com/">San Flea Beach Service</a></p>
+          <p>Kayak rentals · <a href="https://www.fcrentalsfl.com/">Fighting Conch Rentals</a></p>
+        </div>
+      </article>
     </section>
     <aside class="resource-row">
       <h2>During your stay</h2>
@@ -113,6 +121,10 @@ const topics = [
   printButton.onclick = () => window.print();
 </script>
 <style>
+  #local-rentals p + p {
+    margin-top: 0.65em;
+  }
+  #local-rentals a,
   .guide aside p a {
     text-decoration: underline;
     font-weight: 600;

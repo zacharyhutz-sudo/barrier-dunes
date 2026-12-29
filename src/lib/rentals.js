@@ -166,6 +166,41 @@ export const rentals = [
     ],
     tags: ['Pets welcome', 'End unit', 'Outdoor shower'],
   },
+  {
+    id: 'these-are-the-days',
+    ownerDirect: true,
+    slug: 'these-are-the-days',
+    name: 'These Are The Days',
+    address: '114 Lakeshire Drive',
+    image: 'these-are-the-days',
+    alt: 'Sunlit living room with sofas facing the open kitchen and dining area',
+    photos: [
+      { file: 'exterior', label: 'The house', alt: 'White raised beach house with two covered porches and a wooden walkway' },
+      { file: 'kitchen', label: 'Kitchen', alt: 'White cabinets, quartz countertops and stainless steel appliances' },
+      { file: 'queen', label: 'Main-floor queen suite', alt: 'Queen bed with blue floral bedding beside two windows' },
+      { file: 'king', label: 'Upstairs king suite', alt: 'King bed beside a glass door to the balcony' },
+      { file: 'bath', label: 'Private bathroom', alt: 'Double vanity with two sinks and a wide mirror' },
+      { file: 'deck', label: 'Covered deck', alt: 'Wooden chairs on the shaded deck' },
+      { file: 'beach', label: 'Beach access', alt: 'Aerial view with the house marked in red and the Gulf beach to the left' },
+    ],
+    link: 'https://www.thesedayscapesanblas.com/',
+    // Approximate position based on the owner’s marked aerial and the row of four homes.
+    coordinates: [29.74768, -85.39620],
+    bedrooms: 4,
+    beds: '3 kings, 1 queen, full-size futon',
+    baths: '4 baths',
+    guests: 'Sleeps 10',
+    pets: 'Pets welcome',
+    intro:
+      'This single-family home is about a five-minute walk from the beach. Each bedroom has a private bathroom, with a queen suite on the main floor and three king suites upstairs. Two more guests can sleep on the futon in the upstairs sitting area.',
+    features: [
+      'Covered deck with a partial view of St. Joseph Bay',
+      'Kitchen with quartz counters and a second refrigerator in the pantry',
+      'Walk-in showers in all four bathrooms',
+      'Outdoor shower and covered parking',
+    ],
+    tags: ['Pets welcome', 'Outdoor shower', 'Covered deck'],
+  },
 ];
 
 export const amenities = [

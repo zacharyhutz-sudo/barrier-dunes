@@ -133,6 +133,39 @@ export const rentals = [
     ],
     tags: ['Gulf view', 'Workspace', 'Screened deck', 'Outdoor shower'],
   },
+  {
+    id: 'peace-out-on-the-cape',
+    ownerDirect: true,
+    slug: 'peace-out-on-the-cape',
+    name: 'Peace Out on the Cape',
+    address: '275 Parkside Circle',
+    image: 'peace-out-on-the-cape',
+    alt: 'White dining chairs facing the kitchen and breakfast bar at Peace Out on the Cape',
+    photos: [
+      { file: 'living', label: 'Living room', alt: 'Sleeper sofa and armchair beside sliding glass doors', width: 911 },
+      { file: 'front', label: 'Townhome', alt: 'Front stairs and balconies above the covered carport', width: 593 },
+      { file: 'dining', label: 'Dining area', alt: 'Wood dining table and white chairs beside a pine cabinet', width: 911 },
+      { file: 'bath', label: 'Downstairs bathroom', alt: 'Bathroom vanity beside the tub and shower', width: 911 },
+      { file: 'shower', label: 'Outdoor shower', alt: 'Wooden shower enclosure beside the carport stairs', width: 911 },
+    ],
+    link: 'https://peaceoutonthecape.com/',
+    coordinates: [29.74838, -85.397584],
+    bedrooms: 2,
+    beds: '1 king, 1 queen, double sleeper sofa',
+    baths: '2 baths',
+    guests: 'Sleeps 6',
+    pets: 'Pets welcome',
+    intro:
+      'Walk to the beach in about two minutes from this pet-friendly end unit. After a swim, rinse off in the outdoor shower and gather for dinner on the deck, with a gas grill and seating for six.',
+    features: [
+      'Two balconies with seating',
+      'Kitchen with dishwasher and ice maker',
+      'Washer and dryer',
+      'Wi-Fi and covered parking',
+      'Outdoor shower with hot and cold water',
+    ],
+    tags: ['Pets welcome', 'End unit', 'Outdoor shower'],
+  },
 ];
 
 export const amenities = [

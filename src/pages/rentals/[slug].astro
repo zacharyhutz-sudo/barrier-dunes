@@ -4,22 +4,28 @@ import SaveStay from '../../components/SaveStay.astro';
 import Lightbox from '../../components/Lightbox.astro';
 import { assetUrl, routes } from '../../lib/routes.js';
 import { rentals } from '../../lib/rentals.js';
+import { imageDimensions, rentalPhotos } from '../../lib/publicImages';
 import '../../styles/stays.css';
 export function getStaticPaths() {
   return rentals.map((r) => ({ params: { slug: r.slug }, props: { r } }));
 }
 const { r } = Astro.props;
+const [cover, ...gallery] = rentalPhotos(r);
 const pics = [
-  ['images/optimized/' + r.image + '-1000.webp', r.alt, r.name],
-  ...(r.photos ?? []).map(({ file, alt, label, width = 1536 }) => {
+  [cover, r.alt, r.name],
+  ...(r.photos ?? []).map(({ file, alt, label }, index) => {
     const path = 'images/optimized/' + r.image + '-' + file;
-    return [path + '.webp', alt, label, path + '-600.webp', width];
+    return [gallery[index], alt, label, path + '-600.webp'];
   }),
 ];
 if (!r.propertyPhotosOnly) pics.push(
   ['images/pool-beach-view.jpg', 'Gulf-front pool at Barrier Dunes', 'Community pool'],
   ['images/gallery/home/boardwalk.webp', 'Beach access over the dunes', 'Community beach access'],
 );
+const dimensions = await Promise.all(pics.map(([src]) => imageDimensions(src)));
+const previews = await Promise.all(rentals.map(other =>
+  imageDimensions('images/optimized/' + other.image + '-480.webp')
+));
 ---
 
 <Layout page="rentals" rental={r}>
@@ -34,12 +40,15 @@ if (!r.propertyPhotosOnly) pics.push(
     <h1>{r.name}</h1>
     <p class="property-address">{r.address ? r.address + ' · ' : ''}Barrier Dunes, Cape San Blas, FL</p>
     <div class:list={['property-photos', { 'property-grid': pics.length > 3 }]} data-image={r.image}>
-      {pics.map(([src, alt, label, thumbnail, width], i) => (
+      {pics.map(([src, alt, label, thumbnail], i) => (
         <a href={assetUrl(src)} data-photo={label}>
           <img
             src={assetUrl(thumbnail || src)}
-            srcset={thumbnail ? assetUrl(thumbnail) + ' 600w, ' + assetUrl(src) + ' ' + width + 'w' : undefined}
+            srcset={thumbnail ? assetUrl(thumbnail) + ' 600w, ' + assetUrl(src) + ' ' + dimensions[i].width + 'w' : undefined}
             sizes={thumbnail ? '(max-width: 759px) 48vw, (max-width: 1200px) 32vw, 400px' : undefined}
+            width={dimensions[i].width}
+            height={dimensions[i].height}
+            loading={i >= 6 ? 'lazy' : undefined}
             alt={alt}
             fetchpriority={i === 0 ? 'high' : 'auto'}
           />
@@ -104,14 +113,13 @@ if (!r.propertyPhotosOnly) pics.push(
       <h2>More rentals at Barrier Dunes</h2>
       <div>
         {rentals
-          .filter((other) => other.slug !== r.slug)
-          .map((other) => (
+          .map((other, index) => other.slug !== r.slug && (
             <a href={routes.rentals + other.slug + '/'}>
               <div class="more-image" data-image={other.image}>
                 <img
                   src={assetUrl('images/optimized/' + other.image + '-480.webp')}
-                  width="480"
-                  height="360"
+                  width={previews[index].width}
+                  height={previews[index].height}
                   loading="lazy"
                   alt=""
                 />

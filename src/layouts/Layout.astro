@@ -4,6 +4,8 @@ import Navigation from '../components/Navigation.astro';
 import Footer from '../components/Footer.astro';
 import SiteIcons from '../components/SiteIcons.astro';
 
+import { structuredData } from '../lib/structuredData';
+import { imageDimensions, rentalPhotos } from '../lib/publicImages';
 import { pages, photoDescriptions, publicOrigin } from '../lib/seo';
 
 interface Props {
@@ -20,26 +22,9 @@ const seo = rental ? {
 } : page === 'notFound' ? null : pages[page];
 const canonical = seo && publicOrigin + seo.path;
 const imageAlt = rental?.alt || (seo && photoDescriptions[seo.photo]);
-const image = rental ? publicOrigin + '/images/optimized/' + rental.image + '-1000.webp' : seo && `${publicOrigin}/images/social/${seo.photo}.jpg`;
-const homeSchema = {
-	'@context': 'https://schema.org',
-	'@graph': [
-		{
-			'@type': 'WebSite',
-			'@id': publicOrigin + '/#website',
-			url: publicOrigin + '/',
-			name: 'Barrier Dunes',
-			publisher: { '@id': publicOrigin + '/#association' },
-		},
-		{
-			'@type': 'Organization',
-			'@id': publicOrigin + '/#association',
-			name: 'Barrier Dunes Community Association',
-			url: publicOrigin + '/',
-			logo: publicOrigin + '/gulf-breeze.svg',
-		},
-	],
-};
+const photoPath = rental ? rentalPhotos(rental)[0] : seo && `images/social/${seo.photo}.jpg`;
+const image = photoPath && publicOrigin + '/' + photoPath;
+const dimensions = photoPath ? await imageDimensions(photoPath) : null;
 ---
 
 <!doctype html>
@@ -61,8 +46,8 @@ const homeSchema = {
 				<meta property="og:description" content={seo.description} />
 				<meta property="og:image" content={image} />
 				<meta property="og:image:type" content={rental ? 'image/webp' : 'image/jpeg'} />
-				<meta property="og:image:width" content={rental ? '1000' : '1200'} />
-				<meta property="og:image:height" content={rental ? '750' : '630'} />
+				<meta property="og:image:width" content={dimensions?.width} />
+				<meta property="og:image:height" content={dimensions?.height} />
 				<meta property="og:image:alt" content={imageAlt} />
 				<meta name="twitter:card" content="summary_large_image" />
 				<meta name="twitter:title" content={seo.title} />
@@ -71,7 +56,7 @@ const homeSchema = {
 				<meta name="twitter:image:alt" content={imageAlt} />
 			</>
 		) : <meta name="robots" content="noindex" />}
-		{page === 'home' && <script type="application/ld+json" set:html={JSON.stringify(homeSchema)} />}
+		{seo && image && <script type="application/ld+json" set:html={structuredData(seo, image, rental)} />}
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 		<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">

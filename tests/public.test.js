@@ -91,3 +91,58 @@ test('public pages and interactive content avoid platform-dependent arrow glyphs
   }
   for (const path of sources) assert.doesNotMatch(read(path), /[\u2190-\u21ff\u2794-\u27bf]/u, path);
 });
+
+test('public structured data and breadcrumbs follow canonical paths', built, () => {
+  const urls = [...read('dist/sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
+  const titles = new Set(), descriptions = new Set();
+  for (const url of urls) {
+    const html = read('dist' + new URL(url).pathname + 'index.html');
+    const data = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+    const page = data['@graph'].find(node => node['@id'] === url + '#webpage');
+    assert.equal(page.url, url);
+    assert.ok(page.name && page.description);
+    titles.add(page.name);
+    descriptions.add(page.description);
+    if (new URL(url).pathname !== '/') {
+      const trail = page.breadcrumb.itemListElement;
+      assert.equal(trail.at(-1).item, url);
+      trail.forEach(({ item, position }, i) => {
+        assert.equal(position, i + 1);
+        assert.ok(urls.includes(item));
+      });
+    }
+    if (page['@type'] === 'CollectionPage') {
+      assert.equal(page.mainEntity.numberOfItems, rentals.length);
+      assert.ok(page.mainEntity.itemListElement.every(({url}) => urls.includes(url)));
+    }
+  }
+  assert.equal(titles.size, urls.length);
+  assert.equal(descriptions.size, urls.length);
+  for (const path of ['404.html', 'admin/index.html', 'portal/index.html']) {
+    const html = read('dist/' + path);
+    assert.match(html, /name="robots" content="noindex/);
+    assert.doesNotMatch(html, /application\/ld\+json/);
+  }
+});
+
+test('rental schema and image sitemap match published property photos', built, async () => {
+  const { default: sharp } = await import('sharp');
+  const xml = read('dist/sitemap.xml');
+  for (const r of rentals) {
+    const html = read('dist/rentals/' + r.slug + '/index.html');
+    const data = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+    const page = data['@graph'].find(node => node['@type'] === 'WebPage');
+    assert.equal(page.mainEntity.name, r.name);
+    assert.equal(page.mainEntity.image.length, 1 + (r.photos?.length ?? 0));
+    const entry = xml.split('<url>').find(entry => entry.includes('<loc>' + page.url + '</loc>'));
+    assert.deepEqual([...entry.matchAll(/<image:loc>(.*?)<\/image:loc>/g)].map(m => m[1]), page.mainEntity.image);
+    for (const image of page.mainEntity.image) {
+      const path = new URL(image).pathname;
+      assert.ok(existsSync('dist' + path) && html.includes(path), path);
+    }
+    const cover = await sharp('dist' + new URL(page.image).pathname).metadata();
+    for (const key of ['width', 'height']) {
+      assert.ok(html.includes(`property="og:image:${key}" content="${cover[key]}"`), r.name);
+    }
+  }
+});

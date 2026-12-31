@@ -74,8 +74,8 @@ const galleryImages = [
       </div>
       <img
         src={assetUrl('images/pool-beach-view.jpg')}
-        width="1200"
-        height="900"
+        width="720"
+        height="481"
         loading="lazy"
         alt="Barrier Dunes Gulf-front pool"
       />
@@ -88,6 +88,10 @@ const galleryImages = [
           <a href={assetUrl(`images/gallery/home/${image.file}.webp`)} data-photo={image.alt}>
             <img
               src={assetUrl(`images/gallery/home/${image.file}.webp`)}
+              srcset={image.file === 'boardwalk' ? undefined :
+                assetUrl(`images/previews/${image.file}.webp`) + ' 360w, ' +
+                assetUrl(`images/gallery/home/${image.file}.webp`) + ' 575w'}
+              sizes={image.file === 'boardwalk' ? undefined : '(max-width: 767px) 44vw, (max-width: 1304px) 26vw, 332px'}
               alt={image.alt}
               loading="lazy"
               decoding="async"

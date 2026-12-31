@@ -1,0 +1,4 @@
+# Cloudflare Pages. Keep RentalRedirect for static hosts that ignore this file.
+/condos /rentals/ 301
+/condos/ /rentals/ 301
+/condos/* /rentals/:splat 301

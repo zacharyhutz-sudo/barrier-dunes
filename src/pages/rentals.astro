@@ -3,7 +3,9 @@ import Layout from '../layouts/Layout.astro';
 import SaveStay from '../components/SaveStay.astro';
 import { assetUrl, routes } from '../lib/routes.js';
 import { rentals, amenities } from '../lib/rentals.js';
+import { imageDimensions, rentalPhotos } from '../lib/publicImages';
 import '../styles/stays.css';
+const covers = await Promise.all(rentals.map(r => imageDimensions(rentalPhotos(r)[0])));
 const listingEmail = 'mailto:hutzellcreativeco@gmail.com?subject=' +
   encodeURIComponent('Barrier Dunes rental listing') + '&body=' +
   encodeURIComponent([
@@ -103,15 +105,15 @@ const facts = [
       </button>
     </div>
     <div class="stay-list">
-      {rentals.map((r) => (
+      {rentals.map((r, index) => (
         <article id={r.id} class="stay" data-listing={r.slug} data-tags={r.tags.join('|')}>
           <div class="stay-image" data-image={r.image}>
             <a href={routes.rentals + r.slug + '/'} aria-label={`Explore ${r.name}`}>
               <img
                 src={assetUrl(`images/optimized/${r.image}-1000.webp`)}
                 alt={r.alt}
-                width="1000"
-                height="750"
+                width={covers[index].width}
+                height={covers[index].height}
                 srcset={`${assetUrl('images/optimized/' + r.image + '-480.webp')} 480w, ${assetUrl('images/optimized/' + r.image + '-1000.webp')} 1000w`}
                 sizes="(min-width:1280px) 595px, (min-width:760px) 47vw, 100vw"
                 loading="lazy"

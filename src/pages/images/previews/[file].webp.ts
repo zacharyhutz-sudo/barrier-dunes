@@ -1,9 +1,13 @@
 import sharp from 'sharp';
+import { rentals } from '../../../lib/rentals.js';
 import type { APIRoute } from 'astro';
 
 // Smaller copies for grid cells, without cropping or changing the lightbox originals.
 export function getStaticPaths() {
   const variants = [
+    ...rentals.flatMap(({ image }) => [260, 800].map(width => ({
+      source: `optimized/${image}-1000.webp`, name: `rental-${image}-${width}`, width,
+    }))),
     ...['entrance', 'sunset', 'shoreline', 'gulf-blue'].map(name => ({
       source: 'gallery/home/' + name + '.webp', name, width: 360,
     })),

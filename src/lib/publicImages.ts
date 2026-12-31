@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { assetUrl } from './routes.js';
 import type { rentals } from './rentals.js';
 
 type Rental = (typeof rentals)[number];
@@ -22,4 +23,13 @@ export function rentalPhotos(rental: Rental) {
     prefix + '1000.webp',
     ...(rental.photos ?? []).map(({ file }) => prefix + file + '.webp'),
   ];
+}
+
+export function coverSources(rental: Rental) {
+  const name = rental.image;
+  return [
+    assetUrl(`images/optimized/${name}-480.webp`) + ' 480w',
+    assetUrl(`images/previews/rental-${name}-800.webp`) + ' 800w',
+    assetUrl(`images/optimized/${name}-1000.webp`) + ' 1000w',
+  ].join(', ');
 }

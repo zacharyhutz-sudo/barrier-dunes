@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import SaveStay from '../components/SaveStay.astro';
 import { assetUrl, routes } from '../lib/routes.js';
 import { rentals, amenities } from '../lib/rentals.js';
-import { imageDimensions, rentalPhotos } from '../lib/publicImages';
+import { coverSources, imageDimensions, rentalPhotos } from '../lib/publicImages';
 import '../styles/stays.css';
 const covers = await Promise.all(rentals.map(r => imageDimensions(rentalPhotos(r)[0])));
 const listingEmail = 'mailto:hutzellcreativeco@gmail.com?subject=' +
@@ -114,8 +114,8 @@ const facts = [
                 alt={r.alt}
                 width={covers[index].width}
                 height={covers[index].height}
-                srcset={`${assetUrl('images/optimized/' + r.image + '-480.webp')} 480w, ${assetUrl('images/optimized/' + r.image + '-1000.webp')} 1000w`}
-                sizes="(min-width:1280px) 595px, (min-width:760px) 47vw, 100vw"
+                srcset={coverSources(r)}
+                sizes="(max-width: 759px) 89vw, (max-width: 1304px) 43vw, 557px"
                 loading="lazy"
               />
             </a>

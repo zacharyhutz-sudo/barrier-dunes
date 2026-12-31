@@ -4,7 +4,7 @@ import SaveStay from '../../components/SaveStay.astro';
 import Lightbox from '../../components/Lightbox.astro';
 import { assetUrl, routes } from '../../lib/routes.js';
 import { rentals } from '../../lib/rentals.js';
-import { imageDimensions, rentalPhotos } from '../../lib/publicImages';
+import { coverSources, imageDimensions, rentalPhotos } from '../../lib/publicImages';
 import '../../styles/stays.css';
 export function getStaticPaths() {
   return rentals.map((r) => ({ params: { slug: r.slug }, props: { r } }));
@@ -22,6 +22,9 @@ if (!r.propertyPhotosOnly) pics.push(
   ['images/pool-beach-view.jpg', 'Gulf-front pool at Barrier Dunes', 'Community pool'],
   ['images/gallery/home/boardwalk.webp', 'Beach access over the dunes', 'Community beach access'],
 );
+const coverSizes = pics.length > 3
+  ? '(max-width: 759px) 89vw, (max-width: 1304px) 30vw, 380px'
+  : '(max-width: 759px) 89vw, (max-width: 1304px) 60vw, 767px';
 const dimensions = await Promise.all(pics.map(([src]) => imageDimensions(src)));
 const previews = await Promise.all(rentals.map(other =>
   imageDimensions('images/optimized/' + other.image + '-480.webp')
@@ -44,8 +47,8 @@ const previews = await Promise.all(rentals.map(other =>
         <a href={assetUrl(src)} data-photo={label}>
           <img
             src={assetUrl(thumbnail || src)}
-            srcset={thumbnail ? assetUrl(thumbnail) + ' 600w, ' + assetUrl(src) + ' ' + dimensions[i].width + 'w' : undefined}
-            sizes={thumbnail ? '(max-width: 759px) 48vw, (max-width: 1200px) 32vw, 400px' : undefined}
+            srcset={i === 0 ? coverSources(r) : thumbnail ? assetUrl(thumbnail) + ' 600w, ' + assetUrl(src) + ' ' + dimensions[i].width + 'w' : undefined}
+            sizes={i === 0 ? coverSizes : thumbnail ? '(max-width: 759px) 48vw, (max-width: 1200px) 32vw, 400px' : undefined}
             width={dimensions[i].width}
             height={dimensions[i].height}
             loading={i >= 6 ? 'lazy' : undefined}
@@ -118,6 +121,9 @@ const previews = await Promise.all(rentals.map(other =>
               <div class="more-image" data-image={other.image}>
                 <img
                   src={assetUrl('images/optimized/' + other.image + '-480.webp')}
+                  srcset={assetUrl(`images/previews/rental-${other.image}-260.webp`) + ' 260w, ' +
+                    assetUrl(`images/optimized/${other.image}-480.webp`) + ' 480w'}
+                  sizes="(max-width: 759px) 29vw, (max-width: 1304px) 30vw, 371px"
                   width={previews[index].width}
                   height={previews[index].height}
                   loading="lazy"

@@ -15,9 +15,11 @@ const pics = [
     const path = 'images/optimized/' + r.image + '-' + file;
     return [path + '.webp', alt, label, path + '-600.webp', width];
   }),
+];
+if (!r.propertyPhotosOnly) pics.push(
   ['images/pool-beach-view.jpg', 'Gulf-front pool at Barrier Dunes', 'Community pool'],
   ['images/gallery/home/boardwalk.webp', 'Beach access over the dunes', 'Community beach access'],
-];
+);
 ---
 
 <Layout page="rentals" rental={r}>

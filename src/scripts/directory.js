@@ -157,27 +157,43 @@ async function initialize() {
   resetMap.hidden = false;
   resetMap.onclick = fit;
   const markers = new Map();
+  const pins = [];
+  // Recompute from geographic points at each zoom, keeping every label selectable.
+  function layoutPins() {
+    const used = amenities.map(a => ({ point: map.latLngToLayerPoint(a.coords), width: 24 }));
+    const bounds = map.getPixelBounds();
+    const origin = map.getPixelOrigin();
+    for (const { marker, width, label } of pins) {
+      const point = map.latLngToLayerPoint(marker.getLatLng());
+      let offset = L.point(0, 0);
+      search: for (let radius = 0; radius <= 120; radius += 5) {
+        for (let i = 0; i < 16; i++) {
+          const angle = i * Math.PI / 8;
+          const delta = L.point(radius * Math.cos(angle), radius * Math.sin(angle)).round();
+          const pos = point.add(delta);
+          const pixel = pos.add(origin);
+          if (bounds.contains(point.add(origin)) &&
+              (!bounds.contains(pixel.subtract([width / 2, 16])) ||
+               !bounds.contains(pixel.add([width / 2, 16])))) continue;
+          if (used.some(p => Math.abs(p.point.x - pos.x) < (width + p.width) / 2 + 2 &&
+                             Math.abs(p.point.y - pos.y) < 33)) continue;
+          offset = delta;
+          break search;
+        }
+      }
+      used.push({ point: point.add(offset), width });
+      marker.setIcon(L.divIcon({
+        className: 'rental-pin', html: label, iconSize: [width, 31],
+        iconAnchor: [width / 2 - offset.x, 15 - offset.y],
+        popupAnchor: [offset.x, offset.y - 12],
+      }));
+    }
+  }
   for (const group of rentalGroups(rentals)) {
     const title = group.map((r) => r.name).join(' and ');
     const label = group.map((r) => rentals.indexOf(r) + 1).join('·');
-    const width = group.length > 1 ? 43 : 31;
-    // At overview scale, put adjacent labels on opposite sides of the two pins.
-    function pinIcon() {
-      const near = rentals.find(
-        (r) =>
-          r.coordinates !== group[0].coordinates &&
-          !group.includes(r) &&
-          map.latLngToLayerPoint(group[0].coordinates).distanceTo(map.latLngToLayerPoint(r.coordinates)) < 41,
-      );
-      const offset = near ? (Math.sign(group[0].coordinates[1] - near.coordinates[1]) * width) / 2 : 0;
-      return L.divIcon({
-        className: 'rental-pin',
-        html: label,
-        iconSize: [width, 31],
-        iconAnchor: [width / 2 - offset, 15],
-      });
-    }
-    const icon = pinIcon();
+    const width = group.length > 1 ? 51 : 31;
+    const icon = L.divIcon({ className: 'rental-pin', html: label });
     const popup = document.createElement('div');
     for (const rental of group) {
       const card = cards.find((c) => c.dataset.listing === rental.slug);
@@ -193,10 +209,12 @@ async function initialize() {
     const marker = L.marker(group[0].coordinates, { icon, title, zIndexOffset: 500 })
       .addTo(map)
       .bindPopup(popup, { minWidth: 180, maxWidth: 230 });
-    map.on('zoomend', () => marker.setIcon(pinIcon()));
+    pins.push({ marker, width, label });
     marker.on('popupopen', () => highlight(group.map((item) => item.slug)));
     for (const rental of group) markers.set(rental.slug, marker);
   }
+  layoutPins();
+  map.on('zoomend resize', layoutPins);
   map.on('popupclose', () => highlight());
   for (const [index, a] of amenities.entries()) {
     const icon = L.divIcon({ className: 'amenity-pin', html: '<span></span>', iconSize: [24, 24] });

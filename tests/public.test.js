@@ -49,17 +49,17 @@ test('sitemap uses canonical URLs and links to generated public pages', built, (
     assert.ok(page.includes('rel="canonical" href="' + url.href + '"'), url.href);
   }
   assert.ok(paths.includes('/guest-guide/'));
-  for (const r of rentals) assert.ok(paths.includes('/condos/' + r.slug + '/'));
+  for (const r of rentals) assert.ok(paths.includes('/rentals/' + r.slug + '/'));
 });
 
 test('rental detail and return links respect the deployment base and preserve booking links', built, () => {
-  const directory = read('dist/condos/index.html');
-  const base = directory.includes('href="/barrier-dunes/condos/"') ? '/barrier-dunes' : '';
+  const directory = read('dist/rentals/index.html');
+  const base = directory.includes('href="/barrier-dunes/rentals/"') ? '/barrier-dunes' : '';
   for (const r of rentals) {
-    const detail = read('dist/condos/' + r.slug + '/index.html');
-    assert.ok(directory.includes('href="' + base + '/condos/' + r.slug + '/"'));
+    const detail = read('dist/rentals/' + r.slug + '/index.html');
+    assert.ok(directory.includes('href="' + base + '/rentals/' + r.slug + '/"'));
     assert.ok(directory.includes('id="' + r.id + '"'));
-    assert.ok(detail.includes('href="' + base + '/condos/#' + r.id + '"'));
+    assert.ok(detail.includes('href="' + base + '/rentals/#' + r.id + '"'));
     assert.ok(detail.includes('href="' + r.link + '"'));
     assert.ok(directory.includes('href="' + r.link + '"'));
   }
@@ -79,8 +79,8 @@ test('public pages and interactive content avoid platform-dependent arrow glyphs
   ];
   for (const page of [
     'index',
-    'condos',
-    'condos/[slug]',
+    'rentals',
+    'rentals/[slug]',
     'guest-guide',
     'local-attractions',
     'barrier-dunes-resources',

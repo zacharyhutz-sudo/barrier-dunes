@@ -124,7 +124,7 @@ const facts = [
               <a href={routes.rentals + r.slug + '/'}>{r.name}</a>
             </h2>
             <p class="stay-spec">
-              {r.bedrooms} bedrooms · {r.baths}
+              {r.bedrooms} {r.bedrooms === 1 ? 'bedroom' : 'bedrooms'} · {r.baths}
               {r.guests === 'Ask owner' ? '' : ' · ' + r.guests}
             </p>
             <div class="stay-actions">

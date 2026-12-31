@@ -205,6 +205,720 @@ export const rentals = [
     ],
     tags: ['Pets welcome', 'Outdoor shower', 'Covered deck'],
   },
+  // Cape Escape listings with map positions rounded to the precision shown on Airbnb.
+  {
+    "id": "turtle-crawl",
+    "slug": "turtle-crawl",
+    "name": "Turtle Crawl",
+    "address": "149 Sand Pine Drive",
+    "image": "turtle-crawl",
+    "alt": "Beach walkover at Turtle Crawl",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "Gulf view between homes",
+        "alt": "Gulf view between homes at Turtle Crawl"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "Living and dining area",
+        "alt": "Living and dining area at Turtle Crawl"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Beachfront pool",
+        "alt": "Beachfront pool at Turtle Crawl"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "King bedroom",
+        "alt": "King bedroom at Turtle Crawl"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/191-turtle-crawl/",
+    "coordinates": [
+      29.7476,
+      -85.3983
+    ],
+    "bedrooms": 2,
+    "beds": "King, daybed with trundle, twin-over-queen bunk and queen sleeper sofa",
+    "baths": "2 baths",
+    "guests": "Sleeps 8",
+    "pets": "Dogs welcome",
+    "intro": "This end unit is about 75 steps from the beach. A window seat brings extra light into the living room, and both bedrooms open to private decks.",
+    "features": [
+      "Three porches",
+      "Garden tub and separate shower",
+      "High chair and portable crib"
+    ],
+    "tags": [
+      "Pets welcome",
+      "End unit"
+    ]
+  },
+  {
+    "id": "turtle-tracks",
+    "slug": "turtle-tracks",
+    "name": "Turtle Tracks",
+    "address": "143 Sand Pine Drive",
+    "image": "turtle-tracks",
+    "alt": "Sunset over the Gulf at Turtle Tracks",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "Living room",
+        "alt": "Living room at Turtle Tracks"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "King bedroom",
+        "alt": "King bedroom at Turtle Tracks"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Kitchen",
+        "alt": "Kitchen at Turtle Tracks"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "Beach walkover",
+        "alt": "Beach walkover at Turtle Tracks"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/188-turtle-tracks/",
+    "coordinates": [
+      29.7476,
+      -85.3982
+    ],
+    "bedrooms": 2,
+    "beds": "King, queen and queen sleeper sofa",
+    "baths": "2 baths",
+    "guests": "Sleeps 6",
+    "pets": "Dogs welcome",
+    "intro": "Watch the sunset from any of three Gulf-facing decks. The beach walkover is about 90 steps from the back deck.",
+    "features": [
+      "Desk in the king suite",
+      "Garden tub and separate shower",
+      "Balconies off both bedrooms"
+    ],
+    "tags": [
+      "Pets welcome",
+      "Gulf view",
+      "Workspace"
+    ]
+  },
+  {
+    "id": "cape-me-away",
+    "slug": "cape-me-away",
+    "name": "Cape Me Away",
+    "address": "128 Sabal Circle",
+    "image": "cape-me-away",
+    "alt": "Townhome at sunset at Cape Me Away",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "Living room",
+        "alt": "Living room at Cape Me Away"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "Deck seating",
+        "alt": "Deck seating at Cape Me Away"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Bedroom",
+        "alt": "Bedroom at Cape Me Away"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "Gulf sunset",
+        "alt": "Gulf sunset at Cape Me Away"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/177-cape-me-away/",
+    "coordinates": [
+      29.7479,
+      -85.3985
+    ],
+    "bedrooms": 2,
+    "beds": "King, queen and queen sleeper sofa",
+    "baths": "2 baths",
+    "guests": "Sleeps 6",
+    "pets": "Dogs welcome",
+    "intro": "The king suite has a private deck overlooking the Gulf. From the townhome, it’s about 60 steps to the beach.",
+    "features": [
+      "Walk-in closet",
+      "Garden tub and separate shower",
+      "Double vanity"
+    ],
+    "tags": [
+      "Pets welcome",
+      "Gulf view"
+    ]
+  },
+  {
+    "id": "sea-breeze",
+    "slug": "sea-breeze",
+    "name": "Sea Breeze",
+    "address": "137 Sabal Circle",
+    "image": "sea-breeze",
+    "alt": "Beachfront pool at Sea Breeze",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "Shaded dining deck",
+        "alt": "Shaded dining deck at Sea Breeze"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "Beach and neighborhood",
+        "alt": "Beach and neighborhood at Sea Breeze"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Bedroom",
+        "alt": "Bedroom at Sea Breeze"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "Living room",
+        "alt": "Living room at Sea Breeze"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/52-sea-breeze/",
+    "coordinates": [
+      29.7481,
+      -85.3989
+    ],
+    "bedrooms": 2,
+    "beds": "King, queen and queen sleeper sofa",
+    "baths": "2.5 baths",
+    "guests": "Sleeps 6",
+    "pets": "Dogs welcome",
+    "intro": "Across from the beachfront pool, Sea Breeze overlooks the pond from its main deck. Both upstairs balconies face the Gulf.",
+    "features": [
+      "Gated deck",
+      "Private bath for each bedroom",
+      "Beach walkover about 40 steps away"
+    ],
+    "tags": [
+      "Pets welcome",
+      "Gulf view"
+    ]
+  },
+  {
+    "id": "coastal-joy",
+    "slug": "coastal-joy",
+    "name": "Coastal Joy",
+    "address": "495 Barrier Dunes Drive",
+    "image": "coastal-joy",
+    "alt": "View from the deck at Coastal Joy",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "King bedroom",
+        "alt": "King bedroom at Coastal Joy"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "Sunset deck",
+        "alt": "Sunset deck at Coastal Joy"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Living room",
+        "alt": "Living room at Coastal Joy"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "Townhome exterior",
+        "alt": "Townhome exterior at Coastal Joy"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/bd-34-coastal-joy/",
+    "coordinates": [
+      29.7487,
+      -85.3987
+    ],
+    "bedrooms": 3,
+    "beds": "King, two queens and queen sleeper sofa",
+    "baths": "3.5 baths",
+    "guests": "Sleeps 8",
+    "pets": "Dogs welcome",
+    "intro": "Watch the sunset from the top-floor deck or look for turtles in the pond from one of the queen suites. The beach and beachfront pool are a short walk away.",
+    "features": [
+      "Three private suites",
+      "Electric fireplace",
+      "Bistro table on the upper deck"
+    ],
+    "tags": [
+      "Pets welcome"
+    ]
+  },
+  {
+    "id": "gulf-breeze",
+    "slug": "gulf-breeze",
+    "name": "Gulf Breeze",
+    "address": "555 Barrier Dunes Drive",
+    "image": "gulf-breeze",
+    "alt": "Boardwalk to the beach at Gulf Breeze",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "Dining deck",
+        "alt": "Dining deck at Gulf Breeze"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "Bedroom and balcony",
+        "alt": "Bedroom and balcony at Gulf Breeze"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Living room",
+        "alt": "Living room at Gulf Breeze"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "Aerial view",
+        "alt": "Aerial view at Gulf Breeze"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/15-gulf-breeze/",
+    "coordinates": [
+      29.7495,
+      -85.3991
+    ],
+    "bedrooms": 2,
+    "beds": "Two kings, three twins in the loft and queen sleeper sofa",
+    "baths": "2.5 baths",
+    "guests": "Sleeps 9",
+    "pets": "Dogs welcome",
+    "intro": "This end unit is about 20 steps from the beach walkover. Each king suite has a private bathroom, and the loft sleeps three.",
+    "features": [
+      "Covered parking for two cars",
+      "Beach gear closet",
+      "Outdoor dining on the deck"
+    ],
+    "tags": [
+      "Pets welcome",
+      "End unit",
+      "Gulf view"
+    ]
+  },
+  {
+    "id": "walking-on-sunshine",
+    "slug": "walking-on-sunshine",
+    "name": "Walking On Sunshine",
+    "address": "557 Barrier Dunes Drive",
+    "image": "walking-on-sunshine",
+    "alt": "Beachfront deck at Walking On Sunshine",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "Living room",
+        "alt": "Living room at Walking On Sunshine"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "Pool and beach",
+        "alt": "Pool and beach at Walking On Sunshine"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Gulf-facing bedroom",
+        "alt": "Gulf-facing bedroom at Walking On Sunshine"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "Beach stairs",
+        "alt": "Beach stairs at Walking On Sunshine"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/01-walking-sunshine/",
+    "coordinates": [
+      29.7494,
+      -85.3995
+    ],
+    "bedrooms": 2,
+    "beds": "King, queen, two twins in the loft and queen sleeper sofa",
+    "baths": "2.5 baths",
+    "guests": "Sleeps 8",
+    "pets": "Dogs welcome",
+    "intro": "A private boardwalk leads from this beachfront end unit to the sand. The Gulf is visible from the living room and upstairs bedroom.",
+    "features": [
+      "Loft with twin beds",
+      "Covered parking for two cars",
+      "Beach gear closet"
+    ],
+    "tags": [
+      "Pets welcome",
+      "Gulf view",
+      "End unit"
+    ]
+  },
+  {
+    "id": "cape-casa",
+    "slug": "cape-casa",
+    "name": "Cape Casa",
+    "address": "138 Sand Pine Drive",
+    "image": "cape-casa",
+    "alt": "Lake view at Cape Casa",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "Living room",
+        "alt": "Living room at Cape Casa"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "King bedroom",
+        "alt": "King bedroom at Cape Casa"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Kitchen",
+        "alt": "Kitchen at Cape Casa"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "Beachfront pool",
+        "alt": "Beachfront pool at Cape Casa"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/cape-casa/",
+    "coordinates": [
+      29.7478,
+      -85.3977
+    ],
+    "bedrooms": 2,
+    "beds": "King, queen and queen sleeper sofa",
+    "baths": "2.5 baths",
+    "guests": "Sleeps 6",
+    "pets": "Dogs welcome",
+    "intro": "The main deck and the queen suite’s balcony overlook the freshwater lake. The beach is about 200 steps away.",
+    "features": [
+      "Gas grill at ground level",
+      "Two bedroom suites",
+      "Lakefront outdoor seating"
+    ],
+    "tags": [
+      "Pets welcome"
+    ]
+  },
+  {
+    "id": "flourish-on-the-cape",
+    "slug": "flourish-on-the-cape",
+    "name": "Flourish on the Cape",
+    "address": "136 Sabal Circle",
+    "image": "flourish-on-the-cape",
+    "alt": "Beach walkover at Flourish on the Cape",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "Living room",
+        "alt": "Living room at Flourish on the Cape"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "King bedroom",
+        "alt": "King bedroom at Flourish on the Cape"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Kitchen island",
+        "alt": "Kitchen island at Flourish on the Cape"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "Gulf view",
+        "alt": "Gulf view at Flourish on the Cape"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/flourish-on-the-cape/",
+    "coordinates": [
+      29.7479,
+      -85.3988
+    ],
+    "bedrooms": 3,
+    "beds": "Three kings and queen sleeper sofa",
+    "baths": "3.5 baths",
+    "guests": "Sleeps 8",
+    "pets": "No pets",
+    "intro": "All three bedrooms have king beds and private bathrooms. The main deck and upstairs suite look out over the Gulf, with the beach walkover about 16 steps away.",
+    "features": [
+      "Coffee bar with drip and pod brewers",
+      "Kitchen island and two pantries",
+      "Two Gulf-facing decks"
+    ],
+    "tags": [
+      "Gulf view"
+    ]
+  },
+  {
+    "id": "sweetwater",
+    "slug": "sweetwater",
+    "name": "Sweetwater",
+    "address": "123 Sabal Circle",
+    "image": "sweetwater",
+    "alt": "Pool and shoreline at Sweetwater",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "Kitchen and dining area",
+        "alt": "Kitchen and dining area at Sweetwater"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "King bedroom",
+        "alt": "King bedroom at Sweetwater"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Gulf shoreline",
+        "alt": "Gulf shoreline at Sweetwater"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "Community aerial",
+        "alt": "Community aerial at Sweetwater"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/sweetwater/",
+    "coordinates": [
+      29.7482,
+      -85.3987
+    ],
+    "bedrooms": 2,
+    "beds": "King, queen and queen sleeper sofa",
+    "baths": "2 baths",
+    "guests": "Sleeps 6",
+    "pets": "Dogs welcome",
+    "intro": "Sweetwater overlooks the pond, with a view of the Gulf from the king suite’s private deck. The beach is about a minute’s walk away.",
+    "features": [
+      "Soaking tub and separate shower",
+      "Walk-in closet",
+      "Double vanity"
+    ],
+    "tags": [
+      "Pets welcome",
+      "Gulf view"
+    ]
+  },
+  {
+    "id": "little-pelican",
+    "slug": "little-pelican",
+    "name": "Little Pelican",
+    "address": "441 Barrier Dunes Drive",
+    "image": "little-pelican",
+    "alt": "Pool and shoreline at Little Pelican",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "Breakfast bar",
+        "alt": "Breakfast bar at Little Pelican"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "Living room",
+        "alt": "Living room at Little Pelican"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Deck overlooking the lake",
+        "alt": "Deck overlooking the lake at Little Pelican"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "King bedroom",
+        "alt": "King bedroom at Little Pelican"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/little-pelican-bd43-cape-san-blas/",
+    "coordinates": [
+      29.7483,
+      -85.3983
+    ],
+    "bedrooms": 1,
+    "beds": "King and queen sleeper sofa",
+    "baths": "1.5 baths",
+    "guests": "Sleeps 4",
+    "pets": "Dogs welcome",
+    "intro": "Two private decks overlook the lake and Gulf. The king suite occupies the top floor, with a sleeper sofa downstairs for two more guests.",
+    "features": [
+      "Soaking tub",
+      "Tiled shower and double vanity",
+      "Short walk to the beachfront pool"
+    ],
+    "tags": [
+      "Pets welcome",
+      "Gulf view"
+    ]
+  },
+  {
+    "id": "4-boats-on-the-beach",
+    "slug": "4-boats-on-the-beach",
+    "name": "4 Boats on the Beach",
+    "address": "285 Myrtle Drive",
+    "image": "4-boats-on-the-beach",
+    "alt": "Beachfront home at 4 Boats on the Beach",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "Living room",
+        "alt": "Living room at 4 Boats on the Beach"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "Gulf-facing deck",
+        "alt": "Gulf-facing deck at 4 Boats on the Beach"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Bedroom",
+        "alt": "Bedroom at 4 Boats on the Beach"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "Beach gazebo",
+        "alt": "Beach gazebo at 4 Boats on the Beach"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/4-boats-beach/",
+    "coordinates": [
+      29.749,
+      -85.3995
+    ],
+    "bedrooms": 3,
+    "beds": "King, queen and full-over-full bunk bed",
+    "baths": "3.5 baths",
+    "guests": "Sleeps 8",
+    "pets": "No pets",
+    "intro": "Each floor of this beachfront home has its own deck facing the Gulf. Walk straight to the beach from the ground level.",
+    "features": [
+      "Private bath for every bedroom",
+      "Covered parking for two cars",
+      "Beach cart and chairs"
+    ],
+    "tags": [
+      "Gulf view"
+    ]
+  },
+  {
+    "id": "perla-del-mar",
+    "slug": "perla-del-mar",
+    "name": "Perla del Mar",
+    "address": "551 Barrier Dunes Drive",
+    "image": "perla-del-mar",
+    "alt": "Upper deck at Perla del Mar",
+    "propertyPhotosOnly": true,
+    "photos": [
+      {
+        "file": "2",
+        "width": 1200,
+        "label": "King bedroom",
+        "alt": "King bedroom at Perla del Mar"
+      },
+      {
+        "file": "3",
+        "width": 1200,
+        "label": "Beach walkover",
+        "alt": "Beach walkover at Perla del Mar"
+      },
+      {
+        "file": "4",
+        "width": 1200,
+        "label": "Living room",
+        "alt": "Living room at Perla del Mar"
+      },
+      {
+        "file": "5",
+        "width": 1200,
+        "label": "View toward the beach",
+        "alt": "View toward the beach at Perla del Mar"
+      }
+    ],
+    "link": "https://www.thecapeescape.com/cape-san-blas-vacation-rentals/perla-del-mar-bd17/",
+    "coordinates": [
+      29.7493,
+      -85.3992
+    ],
+    "bedrooms": 3,
+    "beds": "Two kings and twin-over-full bunk with trundle",
+    "baths": "3.5 baths",
+    "guests": "Sleeps 8",
+    "pets": "No pets",
+    "intro": "Three levels of decks face the Gulf, with the largest deck off the top-floor king suite. The beach walkover is about 30 steps away.",
+    "features": [
+      "Private bath for every bedroom",
+      "Garden tub and separate shower",
+      "Bunk room with trundle"
+    ],
+    "tags": [
+      "Gulf view"
+    ]
+  },
 ];
 
 export const amenities = [

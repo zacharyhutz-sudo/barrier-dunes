@@ -20,7 +20,22 @@ set search_path = ''
 as $$
 begin
   if listing is null or listing not in (
-    'theres-always-time-for-the-sea', 'dune-reel-good', 'on-beach-time', 'on-beach-time-2'
+    'theres-always-time-for-the-sea', 'dune-reel-good', 'on-beach-time', 'on-beach-time-2',
+    'peace-out-on-the-cape',
+    'these-are-the-days',
+    'turtle-crawl',
+    'turtle-tracks',
+    'cape-me-away',
+    'sea-breeze',
+    'coastal-joy',
+    'gulf-breeze',
+    'walking-on-sunshine',
+    'cape-casa',
+    'flourish-on-the-cape',
+    'sweetwater',
+    'little-pelican',
+    '4-boats-on-the-beach',
+    'perla-del-mar'
   ) or event_kind is null or event_kind not in ('impression', 'details', 'map', 'availability') then
     return;
   end if;
